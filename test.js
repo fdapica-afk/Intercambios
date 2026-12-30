@@ -4,7 +4,7 @@ const N = 'Ana Luis Marta Pablo Carmen Hugo Elena Iván Sol Eric Inés Leo Nora 
 let games = 0, seen = new Set(), repeat = 0;
 for (let k = 3; k <= 40; k++) for (let s = 0; s < 60; s++) {
   const P = Array.from({ length: k }, (_, i) => ({ n: i + 1, name: s % 3 == 1 ? '' : N[i % 20] + (i > 19 ? 'Q' : ''), age: s % 4 ? 5 + Math.floor(Math.random() * 80) : 0 }));
-  let years = [];
+  const named = !!P[0].name; let years = [];
   for (let y = 0; y < 3; y++) {
     const used = [];
     for (let r = 0; r < 15; r++) {
@@ -17,7 +17,8 @@ for (let k = 3; k <= 40; k++) for (let s = 0; s < 60; s++) {
     years.push(used); games++;
   }
   const W = E.makeWheel(P, k, E.SPINS.slice(0, 8).map(x => x[0])); assert.equal(new Set(W.turns.map(t => t.n)).size, k); assert.deepEqual([...W.wheel].sort(), E.SPINS.slice(8).map(x => x[0]).sort());
-  for (const e of C.makeStory(P, 12, [])) assert(!/\{[ABD]\}|undefined|\ba el n|\bde el n/.test(e.text) && e.ops.length <= 3, e.text);
+  for (const t of [4, 8, 12]) { const st = C.makeStory(P, t, []); assert.equal(st.length, t, `${k} personas`); if (k >= 10) { const c = st.filter(e => C.conNombre(e.id)); assert(c.length >= t / 2, 'pocos cambios con nombre'); if (named) for (const e of c) for (const o of e.ops) { const q = o.t.match(/^(\S+) y (\S+) (tienen|pueden) (que )?cambiar sus/); if (q) assert(q[1] != q[2]); } if (t >= 8 && k <= 25 && named) assert(P.filter(p => st.some(e => e.ops.some(o => new RegExp(`(^|\\s)${p.name}(,|\\s|$)`).test(o.t)))).length >= Math.min(k, 14), `pocas personas nombradas con ${k}`); } assert(st.filter(e => e.ops.every(o => o.dir)).length <= t / 4, 'demasiado derecha e izquierda');
+    for (const e of st) { assert(!/\{[A-G]\}|undefined|\ba el n|\bde el n/.test(e.text + e.ops.map(o => o.t)), e.text); assert.equal((e.text.match(/\[\[|\{/g) || []).length, e.ops.length); assert(e.ops.length && e.ops.every(o => /tienen? que|puede/.test(o.t))); } }
 }
 assert.deepEqual(E.openOrder([{ n: 1, age: 9 }, { n: 2, age: 0 }, { n: 3, age: 70 }], true).map(p => p.n), [3, 1, 2]); assert.deepEqual(E.openOrder([{ n: 1, age: 9 }, { n: 2, age: 0 }, { n: 3, age: 5 }], false).map(p => p.n), [3, 1, 2]);
 Object.assign(globalThis, E); const J = require('./juegos.js'); assert(J.ORDENES.every(t => /^Todos (tienen|pueden)/.test(t))); assert(E.SPINS.every(x => /[Pp]ued|[Tt]ien|podéis|tenéis/.test(x[2])));

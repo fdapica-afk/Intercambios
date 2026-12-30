@@ -5,7 +5,7 @@ const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j 
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const label = p => p.name || `el número ${p.n}`;
 // Arregla «a el número», «de el número» y la mayúscula al empezar frase.
-const tidy = s => s.replace(/\ba el número/g, 'al número').replace(/\bde el número/g, 'del número').replace(/(^|[.!?»:] |«|¡)el número/g, '$1El número');
+const tidy = s => s.replace(/\ba el número/gi, m => m[0] + 'l número').replace(/\bde el número/g, 'del número').replace(/(^|[.!?»] |«|¡)(\[\[)?el número/g, '$1$2El número');
 const named = P => P.every(p => p.name), aged = P => P.every(p => p.age > 0);
 // ¿Reparte el criterio f al grupo en dos partes razonables? (al menos una cuarta parte en cada lado)
 const fair = (P, f) => { const c = P.filter(f).length, m = Math.max(1, Math.floor(P.length / 4)); return c >= m && P.length - c >= m; };
