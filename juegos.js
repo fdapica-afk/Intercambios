@@ -3,12 +3,9 @@
 const take = (pool, total, avoid) => { const o = mix(pool).sort((a, b) => avoid.includes(a) - avoid.includes(b)); while (o.length < total) o.push(...mix(pool)); return mix(o.slice(0, total)); };
 const cycle = (L, total) => { const o = []; while (o.length < total) { const m = mix(L); if (o.length && m.length > 1 && m[0] == o.at(-1)) m.push(m.shift()); o.push(...m); } return o.slice(0, total); };
 
-// PASE se sustituye por «dos sitios a la derecha» o similar. Hay uno solo por lista: en una partida nunca hay dos pases seguidos.
-const PASE = 'Todos tienen que pasar la bolsa…', conPase = (t, k) => t.replace('la bolsa…', () => `la bolsa ${pase(k)}`);
-
-// Órdenes para todo el grupo (Dados y Cartas).
+const conPase = t => `Todos tienen que pasar la bolsa ${t}`;
+// Órdenes para todo el grupo (Dados y Cartas). Aparte van los pases hacia un lado, que nunca salen dos veces seguidas.
 const ORDENES = [
-  PASE,
   'Todos pueden cambiar con la persona que tienen enfrente', 'Todos pueden cambiar con quien tenga un número par, si el suyo es impar, y al revés', 'Todos pueden cambiar con alguien de la otra mitad de la sala', 'Todos pueden cambiar con quien tienen al lado',
   'Todos tienen que dejar su bolsa en el centro y coger otra distinta', 'Todos tienen diez segundos y pueden cambiar con quien quieran', 'Todos pueden cambiar con alguien con quien todavía no hayan cambiado', 'Todos pueden cambiar con alguien que lleve un color parecido al suyo',
   'Todos pueden cambiar con dos personas', 'Todos pueden cambiar con alguien nacido en su mismo mes, o en el más cercano', 'Todos pueden cambiar con quien quieran', 'Todos pueden cambiar con la persona que tienen más lejos',
@@ -16,7 +13,7 @@ const ORDENES = [
   'Todos pueden cambiar con alguien con quien hayan hablado poco hoy', 'Todos pueden cambiar con tres personas', 'Todos pueden cambiar con alguien de otra edad', 'Todos pueden cambiar con alguien que tenga su mismo número de hermanos',
 ];
 // Bolas especiales del bingo; las demás son números de personas.
-const BOLAS = [PASE, 'Todos pueden cambiar con quien quieran', 'Todos pueden cambiar con dos personas', 'Todos pueden cambiar con la persona que tienen enfrente', 'Todos pueden cambiar con quien tienen al lado', 'Todos tienen que dejar su bolsa en el centro y coger otra distinta', 'Todos pueden cambiar con alguien de la otra mitad de la sala', 'Todos tienen diez segundos y pueden cambiar con quien quieran'].map(t => `¡Línea! ${t}`);
+const BOLAS = ['Todos pueden cambiar con quien quieran', 'Todos pueden cambiar con dos personas', 'Todos pueden cambiar con la persona que tienen enfrente', 'Todos pueden cambiar con quien tienen al lado', 'Todos tienen que dejar su bolsa en el centro y coger otra distinta', 'Todos pueden cambiar con alguien de la otra mitad de la sala', 'Todos tienen diez segundos y pueden cambiar con quien quieran'].map(t => `¡Línea! ${t}`);
 const RETOS = [
   'Piedra, papel o tijera, al mejor de tres', 'Aguantad la mirada: quien se ría primero, pierde', 'A la pata coja: gana quien aguante más', 'Pares o nones', 'Decid capitales de Europa por turnos: quien se quede en blanco, pierde', 'Pulso de pulgares', 'Decid nombres de villancicos por turnos: quien repita, pierde',
   'Quién dice más rápido «tres tristes tigres» sin equivocarse', 'Aguantad la respiración: gana quien dure más', 'Contad hacia atrás de 30 a 0: gana quien acabe primero', 'Quién imita mejor a un animal: decide el grupo', 'Quién canta mejor un villancico: decide el grupo', 'Adivinad el número del 1 al 50 que piensa otra persona: gana quien más se acerque',
@@ -33,20 +30,27 @@ const CARTAS = {
   bis: ['Bis', 'Puedes cambiar dos veces, con dos personas distintas.', 'Cuando quieras'], marcha: ['Marcha atrás', 'Se tiene que deshacer el último cambio.', 'Justo después de un cambio'], duelo: ['Duelo', 'Reta a alguien a piedra, papel o tijera. Si ganas, tenéis que cambiar.', 'Cuando quieras'],
 };
 // En cada extracción salen los números necesarios para que, al acabar, hayan salido todos.
+// De cada diez bolas, dos son pases y otra es una orden distinta para todos.
 function makeBingo(P, total, avoid) {
-  const used = take(BOLAS.map((_, i) => i), Math.floor(total / 5), avoid), k = total - used.length, all = P.map(p => p.n);
-  const nums = cycle(all, Math.max(k, all.length)), N = nums.length, size = i => Math.floor((i + 1) * N / k) - Math.floor(i * N / k);
-  let c = 0, e = 0; return { balls: Array.from({ length: total }, (_, i) => i % 5 == 4 ? { t: conPase(BOLAS[used[e++]], P.length) } : { n: nums.splice(0, size(c++)) }), used };
+  const tens = total / 10, lados = pases(P.length, 2 * tens), used = take(BOLAS.map((_, i) => i), tens, avoid), k = total - 3 * tens, all = P.map(p => p.n);
+  while (lados.length < 2 * tens) lados.push(...pases(P.length, 2 * tens - lados.length));
+  const nums = cycle(all, Math.max(k, all.length)), N = nums.length, size = i => Math.floor((i + 1) * N / k) - Math.floor(i * N / k); let c = 0, e = 0;
+  return { balls: Array.from({ length: total }, (_, i) => i % 10 == 2 || i % 10 == 6 ? { t: `¡Línea! ${conPase(lados.pop())}` } : i % 10 == 9 ? { t: BOLAS[used[e++]] } : { n: nums.splice(0, size(c++)) }), used };
 }
-function makeDice(total, avoid, k = 9) { let r = rnd(6); const used = take(ORDENES.map((_, i) => i), 6, avoid); return { faces: used.map(i => conPase(ORDENES[i], k)), rolls: Array.from({ length: total }, () => r = (r + 1 + rnd(5)) % 6), used }; }
+// Dos de las seis caras son pases.
+function makeDice(total, avoid, k = 9) {
+  const used = take(ORDENES.map((_, i) => i), 4, avoid), faces = mix([...used.map(i => ORDENES[i]), ...pases(k, 2).map(conPase)]); let r = -1; const toca = reparto(total);
+  return { faces, rolls: Array.from({ length: total }, (_, n) => r = choose([0, 1, 2, 3, 4, 5].filter(i => i != r && esPase(faces[i]) == toca.includes(n)))), used };
+}
 function makeDuels(P, total, avoid) {
   const used = take(RETOS.map((_, i) => i), total, avoid), pairs = []; let bag = [];
   while (pairs.length < total) { if (bag.length < 2) { const rest = bag; bag = [...mix(P.map(p => p.n).filter(n => !rest.includes(n))), ...rest]; } pairs.push([bag.pop(), bag.pop()]); }
   return { duels: pairs.map(([a, b], i) => ({ a, b, r: used[i] })), used };
 }
 function makeCards(P, total, avoid) {
-  const used = take(ORDENES.map((_, i) => i), total, avoid), deck = [];
+  const toca = reparto(total), lados = pases(P.length, toca.length), used = take(ORDENES.map((_, i) => i), total - lados.length, avoid), orders = used.map(i => ORDENES[i]), deck = [];
+  lados.forEach((t, i) => orders.splice(toca[i], 0, conPase(t)));
   while (deck.length < P.length) deck.push(...mix(['robo', 'robo', 'robo', 'escudo', 'escudo', 'ancla', 'celestina', 'celestina', 'viento', 'marea', 'trio', 'bis', 'marcha', 'duelo']));
-  return { orders: used.map(i => conPase(ORDENES[i], P.length)), hand: Object.fromEntries(P.map((p, i) => [p.n, deck[i]])), played: [], w: 0, used };
+  return { orders, hand: Object.fromEntries(P.map((p, i) => [p.n, deck[i]])), played: [], w: 0, used };
 }
 if (typeof module != 'undefined') module.exports = { ORDENES, BOLAS, RETOS, CARTAS, makeBingo, makeDice, makeDuels, makeCards };

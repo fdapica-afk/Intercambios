@@ -87,10 +87,10 @@ function render(keep) { if (PLAY.includes(S.v) && !S.g) S.v = 'inicio'; if (S.v 
 const go = v => { S.v = v; if (S.g && PLAY.includes(v) && !['nums', 'usar', 'repasar', 'vercarta'].includes(v)) S.g.v = v; render(); };
 const step = () => undo.push(JSON.stringify(S.g));
 const past = (game, k) => S.hist.filter(h => h.game == game).slice(0, k).flatMap(h => h.used);
-function phrase() { const g = S.g; g.op = nextPhrase(g.P, [...g.used, ...g.skip], past('frases', 2), allRound(g.i)); go('regla'); }
+function phrase() { const g = S.g; g.op = nextPhrase(g.P, [...g.skip, ...g.used], past('frases', 2), allRound(g.i), (g.lados || []).includes(g.i - 1)); go('regla'); }
 function start(game) {
   const P = people(); undo = []; S.g = { ver: 2, game, P, i: 1, total: moves(game), used: [], skip: [], said: [] };
-  if (game == 'frases') return phrase();
+  if (game == 'frases') { S.g.lados = reparto(S.g.total); return phrase(); }
   if (game == 'cuento') { S.g.story = makeStory(P, S.g.total, past('cuento', 30)); S.g.used = [S.g.story.id]; S.g.said = [S.g.story.title]; return go('cuento'); }
   const a = past(game, 1), t = S.g.total;
   Object.assign(S.g, game == 'ruleta' ? makeWheel(P, t, a) : game == 'bingo' ? makeBingo(P, t, a) : game == 'dados' ? makeDice(t, a, P.length) : game == 'duelos' ? makeDuels(P, t, a) : makeCards(P, t, a));

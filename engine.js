@@ -55,18 +55,23 @@ const GROUPS = Object.entries({
 }).map(([id, [S, O]]) => [id, () => O && rnd(2) ? `${S} pueden cambiar con ${O}` : free(S)]);
 const SOLO = [['lejos', () => one('La persona que viene de más lejos')], ['ultimo', () => 'La última persona en llegar hoy tiene que cambiar con la primera que llegó'], ['alto', () => 'La persona más alta tiene que cambiar con la más baja']];
 // Un pase hacia un lado, en una sola orden: de uno a cuatro sitios, sin llegar a dar la vuelta entera al corro.
-const pase = k => { const n = 1 + rnd(Math.min(4, k - 1)); return `${['un sitio', 'dos sitios', 'tres sitios', 'cuatro sitios'][n - 1]} a la ${rnd(2) ? 'derecha' : 'izquierda'}`; };
+const PASES = ['un sitio', 'dos sitios', 'tres sitios', 'cuatro sitios'].flatMap((s, i) => ['derecha', 'izquierda'].map(d => [`pase${i + 1}${d[0]}`, i + 1, `${s} a la ${d}`]));
+const pases = (k, n) => mix(PASES.filter(p => p[1] < k)).slice(0, n).map(p => p[2]); // n pases distintos para k personas
+// En qué pasos toca pase: 3 o 4 de cada 15, repartidos por toda la partida y nunca en dos pasos seguidos. Se cuentan desde 0.
+const reparto = total => { const m = Math.max(1, choose([Math.floor(total / 5), Math.round(total * .24)])); return Array.from({ length: m }, (_, i) => { const a = Math.floor(i * total / m), b = Math.floor((i + 1) * total / m); return a + rnd(b - a - 1); }); };
+const esPase = t => /(sitios?|pasos?) a la (derecha|izquierda)/.test(t);
 // Frases para todo el grupo: sale al menos una cada cinco, para que todos se muevan.
 const ALL = Object.entries({
   centro: 'Todos tienen que dejar su bolsa en el centro y coger otra distinta', todos1: 'Todos pueden cambiar con quien quieran', todos2: 'Todos pueden cambiar con dos personas', lado: 'Todos pueden cambiar con la persona que tienen al lado', opuesto: 'Todos pueden cambiar con la persona que tienen más lejos', diez: 'Todos tienen diez segundos y pueden cambiar con quien quieran', trios: 'Todos tienen que hacer grupos de tres o más y pasarse las bolsas en círculo',
   enfrente: 'Todos pueden cambiar con la persona que tienen enfrente', mitades: 'Todos pueden cambiar con alguien de la otra mitad de la sala', tijera: 'Todos pueden jugar a piedra, papel o tijera con alguien: quien gana elige bolsa', altura: 'Todos pueden cambiar con alguien de su misma altura, más o menos',
 }).map(([id, t]) => [id, () => t]);
-ALL.push(['pase', P => `Todos tienen que pasar el regalo ${pase(P.length)}`]); // una sola: en una partida nunca hay dos pases
+PASES.forEach(([id, n, t]) => ALL.push([id, P => n < P.length && `Todos tienen que pasar el regalo ${t}`]));
 const PHRASES = [...SMART, ...GROUPS, ...SOLO, ...ALL];
 // Saca una frase: ni las de esta partida (used) ni, mientras queden otras, las de años anteriores (avoid). all: que afecte a todo el grupo.
-function nextPhrase(P, used, avoid, all) {
-  const pool = all ? ALL : PHRASES.filter(x => !ALL.includes(x));
-  for (const f of [x => !used.includes(x) && !avoid.includes(x), x => !used.includes(x), () => true])
+// lado: en este paso toca un pase; si no, no sale ninguno. Los pases pueden repetirse de un año a otro.
+function nextPhrase(P, used, avoid, all, lado) {
+  const pase = x => x[0].startsWith('pase'), pool = lado ? ALL.filter(pase) : all ? ALL.filter(x => !pase(x)) : PHRASES.filter(x => !ALL.includes(x));
+  for (const f of [x => !used.includes(x) && (lado || !avoid.includes(x)), x => !used.includes(x), () => true])
     for (const [id, make] of mix(pool.filter(([id]) => f(id)))) { const t = make(P); if (t) return { id, t }; }
 }
 const allRound = i => i % 5 == 3;
@@ -83,12 +88,13 @@ const SPINS = [
   ['media', 'Mitades', 'Todos pueden cambiar con alguien de la otra mitad de la sala'], ['tres', 'Trío', 'Elige a dos personas: los tres tenéis que pasaros las bolsas en círculo'],
   ['dos', 'Dos más', 'Tú y dos personas que elijas podéis cambiar con quien queráis'], ['doble', 'Doble', 'Puedes cambiar dos veces, con dos personas distintas'],
 ];
-// En la rueda hay un solo pase hacia un lado, y nunca sale dos veces seguidas el mismo gajo.
+// En la rueda hay un pase a la derecha y otro a la izquierda; salen cuando toca pase, y nunca dos veces seguidas el mismo gajo.
 function makeWheel(P, total, avoid) {
-  const lado = id => /^(derecha|izquierda)/.test(id), one = choose(SPINS.map(s => s[0]).filter(id => lado(id) && !(P.length < 4 && id.endsWith('3'))));
-  const ids = [one, ...SPINS.map(s => s[0]).filter(id => !lado(id))], wheel = mix(mix(ids).sort((a, b) => avoid.includes(a) - avoid.includes(b)).slice(0, 8));
+  const lado = id => /^(derecha|izquierda)/.test(id), ids = SPINS.map(s => s[0]), uno = d => choose(ids.filter(id => id.startsWith(d) && !(P.length < 4 && id.endsWith('3'))));
+  const wheel = mix([uno('derecha'), uno('izquierda'), ...mix(ids.filter(id => !lado(id))).sort((a, b) => avoid.includes(a) - avoid.includes(b)).slice(0, 6)]);
   const fill = L => { const o = []; while (o.length < total) o.push(...mix(L)); return o.slice(0, total); }; let k = -1;
-  return { wheel, turns: fill(P.map(p => p.n)).map(n => { k = k < 0 ? rnd(8) : (k + 1 + rnd(7)) % 8; return { n, k, dev: rnd(31) - 15 }; }) };
+  const toca = reparto(total), next = i => choose(wheel.map((_, j) => j).filter(j => j != k && lado(wheel[j]) == toca.includes(i)));
+  return { wheel, turns: fill(P.map(p => p.n)).map((n, i) => { k = next(i); return { n, k, dev: rnd(31) - 15 }; }) };
 }
 // Orden para abrir los regalos: por edad (down = de mayor a menor); quien no tiene edad va al final.
 const openOrder = (P, down) => [...P].sort((a, b) => !a.age - !b.age || (down ? b.age - a.age : a.age - b.age) || a.n - b.n);
@@ -98,4 +104,4 @@ const ageOf = (by, now = new Date()) => by ? now.getFullYear() - by : 0;
 function parseList(txt, now = new Date()) {
   return txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map((l, i) => { const m = l.match(/^(.*?)[\s,;:]*(\d{1,3})?(?:\s*años)?$/); return { n: i + 1, name: m[1].trim().slice(0, 18), by: m[2] ? now.getFullYear() - +m[2] : 0 }; });
 }
-if (typeof module != 'undefined') module.exports = { pase, choose, rnd, PHRASES, SMART, ALL, allRound, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, label, tidy, mix, fair };
+if (typeof module != 'undefined') module.exports = { reparto, pases, esPase, choose, rnd, PHRASES, SMART, ALL, allRound, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, label, tidy, mix, fair };
