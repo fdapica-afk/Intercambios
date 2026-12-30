@@ -1,0 +1,17 @@
+{
+  "name": "Intercambios",
+  "short_name": "Intercambios",
+  "description": "Juegos para intercambiar regalos sorpresa en grupo.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d92b3a",
+  "theme_color": "#d92b3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
