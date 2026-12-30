@@ -1,0 +1,48 @@
+'use strict';
+// Bingo, Dados, Duelos y Cartas. Nada de lo que sale aquí da información sobre lo que hay en las bolsas.
+const take = (pool, total, avoid) => { const o = mix(pool).sort((a, b) => avoid.includes(a) - avoid.includes(b)); while (o.length < total) o.push(...mix(pool)); return mix(o.slice(0, total)); };
+const cycle = (L, total) => { const o = []; while (o.length < total) { const m = mix(L); if (o.length && m.length > 1 && m[0] == o.at(-1)) m.push(m.shift()); o.push(...m); } return o.slice(0, total); };
+
+// Órdenes para todo el grupo (Dados y Cartas).
+const ORDENES = [
+  'Todos pasan la bolsa a la derecha', 'Todos pasan la bolsa a la izquierda', 'Todos pasan la bolsa dos sitios a la derecha', 'Todos pasan la bolsa tres sitios a la izquierda', 'Todos pasan la bolsa cuatro sitios a la derecha',
+  'Cada uno cambia con la persona que tiene enfrente', 'Los números pares cambian con los impares', 'Media sala cambia con la otra media', 'Por parejas, cambia con quien tienes al lado',
+  'Todas las bolsas al centro: cada uno coge una distinta', 'Diez segundos para cambiar con quien quieras', 'Cambia con alguien con quien todavía no hayas cambiado', 'Cambia con alguien que lleve un color parecido al tuyo',
+  'Cambia con alguien que te saque o a quien saques diez años', 'Cambia con alguien nacido en tu mismo mes, o en el más cercano', 'Los que están de pie cambian con los que están sentados', 'Cambia con la persona que tienes más lejos',
+  'Haced grupos de tres y pasaos las bolsas en círculo', 'Haced grupos de cuatro y repartid las bolsas a ciegas', 'Cambia con alguien de tu misma altura, más o menos', 'Piedra, papel o tijera por parejas: quien gana elige bolsa',
+  'Cambia con alguien con quien hayas hablado poco hoy', 'Todos cambian dos veces seguidas, con dos personas distintas', 'Los que están más cerca de la puerta cambian con los que están más lejos', 'Cambia con alguien que tenga tu mismo número de hermanos',
+];
+// Bolas especiales del bingo; las demás son el número de una persona.
+const BOLAS = ['¡Línea! Todos pasan la bolsa a la derecha', '¡Línea! Todos pasan la bolsa a la izquierda', '¡Línea! Los números que ya han salido cambian con los que no', '¡Línea! Los números pares cambian con los impares', '¡Línea! Cambian entre ellos los tres últimos números que han salido', '¡Línea! Todos pasan la bolsa tres sitios a la derecha'];
+const RETOS = [
+  'Piedra, papel o tijera, al mejor de tres', 'Aguantad la mirada: quien se ría primero, pierde', 'A la pata coja: gana quien aguante más', 'Pares o nones', 'Decid capitales de Europa por turnos: quien se quede en blanco, pierde', 'Pulso de pulgares', 'Decid nombres de villancicos por turnos: quien repita, pierde',
+  'Quién dice más rápido «tres tristes tigres» sin equivocarse', 'Aguantad la respiración: gana quien dure más', 'Contad hacia atrás de 30 a 0: gana quien acabe primero', 'Quién imita mejor a un animal: decide el grupo', 'Quién canta mejor un villancico: decide el grupo', 'Adivinad el número del 1 al 50 que piensa otra persona: gana quien más se acerque',
+  'Mantened el equilibrio con un zapato en la cabeza', 'Quién hace la mueca más fea: decide el grupo', 'Decid películas de Navidad por turnos: quien se quede en blanco, pierde', 'Quién encuentra antes algo verde y lo trae', 'Cara o cruz', 'Decid palabras que empiecen por T por turnos: quien repita, pierde',
+  'Quién baila mejor diez segundos: decide el grupo', 'Calculad 17 por 3: gana quien lo diga primero', 'Quién lanza más cerca de la pared un calcetín', 'Decid marcas de coches por turnos: quien se quede en blanco, pierde', 'Quién cuenta el mejor chiste: decide el grupo', 'Parad un cronómetro lo más cerca posible de 10 segundos, sin mirar',
+  'Quién encesta antes una servilleta en un vaso', 'Decid comidas de Navidad por turnos: quien repita, pierde', 'Quién deletrea antes «murciélago» al revés', 'Adivinad la edad de alguien del grupo: gana quien más se acerque', 'Quién aguanta más sin parpadear', 'Quién silba mejor una canción: decide el grupo', 'Decid países con la letra A por turnos: quien se quede en blanco, pierde',
+  'Quién adivina antes la canción que tararea otra persona', 'Quién hace la mejor imitación de alguien famoso: decide el grupo', 'Quién se quita y se pone antes los zapatos', 'Sacad cada uno unos dedos a la vez y decid antes la suma: gana quien acierte primero',
+];
+// Cartas: [nombre, qué hace, cuándo].
+const CARTAS = {
+  robo: ['Robo', 'Cambia tu bolsa con la persona que quieras. No puede negarse.', 'Cuando quieras'], escudo: ['Escudo', 'Alguien quiere cambiar contigo: dile que no y quédate con tu bolsa.', 'Cuando vayan a por tu bolsa'],
+  ancla: ['Ancla', 'No sigues la orden de esta ronda: te quedas con tu bolsa y los demás se saltan tu sitio.', 'Antes de cumplir una orden'], celestina: ['Celestina', 'Elige a dos personas: cambian sus bolsas entre ellas.', 'Cuando quieras'],
+  viento: ['Viento', 'Todos pasan la bolsa a la derecha.', 'Cuando quieras'], marea: ['Marea', 'Todos pasan la bolsa a la izquierda.', 'Cuando quieras'], trio: ['Trío', 'Elige a dos personas y pasaos las tres bolsas en círculo.', 'Cuando quieras'],
+  bis: ['Bis', 'La orden de esta ronda se repite entera.', 'Después de cumplir una orden'], marcha: ['Marcha atrás', 'Se deshace el último cambio.', 'Justo después de un cambio'], duelo: ['Duelo', 'Reta a alguien a piedra, papel o tijera. Si ganas, cambiáis.', 'Cuando quieras'],
+};
+function makeBingo(P, total, avoid) {
+  const nums = cycle(P.map(p => p.n), total), esp = take(BOLAS.map((_, i) => i), Math.floor(total / 5), avoid), used = [];
+  const balls = nums.map((n, i) => { if (i % 5 != 4) return { n }; const b = esp[(i - 4) / 5]; used.push(b); return { t: BOLAS[b] }; });
+  return { balls, used };
+}
+function makeDice(total, avoid) { const used = take(ORDENES.map((_, i) => i), 6, avoid); return { faces: used.map(i => ORDENES[i]), rolls: Array.from({ length: total }, () => rnd(6)), used }; }
+function makeDuels(P, total, avoid) {
+  const used = take(RETOS.map((_, i) => i), total, avoid), pairs = []; let bag = [];
+  while (pairs.length < total) { if (bag.length < 2) { const rest = bag; bag = [...mix(P.map(p => p.n).filter(n => !rest.includes(n))), ...rest]; } pairs.push([bag.pop(), bag.pop()]); }
+  return { duels: pairs.map(([a, b], i) => ({ a, b, r: used[i] })), used };
+}
+function makeCards(P, total, avoid) {
+  const used = take(ORDENES.map((_, i) => i), total, avoid), deck = [];
+  while (deck.length < P.length) deck.push(...mix(['robo', 'robo', 'robo', 'escudo', 'escudo', 'ancla', 'celestina', 'celestina', 'viento', 'marea', 'trio', 'bis', 'marcha', 'duelo']));
+  return { orders: used.map(i => ORDENES[i]), hand: Object.fromEntries(P.map((p, i) => [p.n, deck[i]])), played: [], w: 0, used };
+}
+if (typeof module != 'undefined') module.exports = { ORDENES, BOLAS, RETOS, CARTAS, makeBingo, makeDice, makeDuels, makeCards };
