@@ -8,7 +8,8 @@ for (let k = 3; k <= 40; k++) for (let s = 0; s < 60; s++) {
   for (let y = 0; y < 3; y++) {
     const used = [];
     for (let r = 0; r < 15; r++) {
-      const o = E.nextPhrase(P, used, years.slice(-2).flat()); assert(o.t && !/undefined|null|NaN/.test(o.t), o.t); assert(!used.includes(o.id));
+      const all = E.allRound(r + 1), o = E.nextPhrase(P, used, years.slice(-2).flat(), all); if (all) assert(o.t.startsWith('Todos'));
+      assert(/tienen? que|puede/.test(o.t), 'sin verbo claro: ' + o.t); if (/tienen que cambiar con (los|el resto)/.test(o.t)) assert(k % 2 == 0, 'obligación imposible: ' + o.t); assert(o.t && !/undefined|null|NaN/.test(o.t), o.t); assert(!used.includes(o.id));
       if (years.slice(-2).flat().includes(o.id)) repeat++; used.push(o.id); seen.add(o.id);
       if (!o.id.startsWith('persona')) assert(!P.some(p => p.name.length > 2 && new RegExp(`(^|\\s)${p.name}(\\s|$)`).test(o.t)), 'nombre en ' + o.t);
       const m = o.t.match(/^Los mayores de (\d+)/); if (m) assert(E.fair(P, p => p.age > +m[1]));
@@ -19,11 +20,11 @@ for (let k = 3; k <= 40; k++) for (let s = 0; s < 60; s++) {
   for (const e of C.makeStory(P, 12, [])) assert(!/\{[ABD]\}|undefined|\ba el n|\bde el n/.test(e.text) && e.ops.length <= 3, e.text);
 }
 assert.deepEqual(E.openOrder([{ n: 1, age: 9 }, { n: 2, age: 0 }, { n: 3, age: 70 }], true).map(p => p.n), [3, 1, 2]); assert.deepEqual(E.openOrder([{ n: 1, age: 9 }, { n: 2, age: 0 }, { n: 3, age: 5 }], false).map(p => p.n), [3, 1, 2]);
-Object.assign(globalThis, E); const J = require('./juegos.js');
+Object.assign(globalThis, E); const J = require('./juegos.js'); assert(J.ORDENES.every(t => /^Todos (tienen|pueden)/.test(t))); assert(E.SPINS.every(x => /[Pp]ued|[Tt]ien|podéis|tenéis/.test(x[2])));
 for (let k = 3; k <= 40; k++) for (let s = 0; s < 40; s++) {
   const P = Array.from({ length: k }, (_, i) => ({ n: i + 1 })), D = J.makeDuels(P, Math.max(6, Math.ceil(k / 2)), []), all = D.duels.flatMap(d => [d.a, d.b]);
   assert(D.duels.every(d => d.a && d.b && d.a != d.b && J.RETOS[d.r])); if (k >= 12) assert.equal(new Set(all).size, k, 'todos se baten');
-  const B = J.makeBingo(P, 20, [0]); assert(B.balls.length == 20 && B.balls.every(b => b.t || b.n <= k) && !B.used.includes(0)); assert.equal(B.balls.filter(b => b.t).length, 4);
+  for (const t of [10, 20, 30]) { const B = J.makeBingo(P, t, [0]), n = B.balls.flatMap(b => b.n || []); assert(B.balls.length == t && B.balls.every(b => b.t || b.n.length)); assert.equal(new Set(n).size, k, 'en el bingo salen todos'); assert(B.balls.every(b => b.t || new Set(b.n).size == b.n.length)); }
   const C2 = J.makeCards(P, 12, [1, 2, 3]); assert(Object.keys(C2.hand).length == k && Object.values(C2.hand).every(c => J.CARTAS[c])); assert.equal(new Set(C2.orders).size, 12); assert(![1, 2, 3].some(x => C2.used.includes(x)));
   const X = J.makeDice(12, [0, 1, 2, 3, 4, 5]); assert(new Set(X.faces).size == 6 && !X.used.some(u => u < 6));
 }

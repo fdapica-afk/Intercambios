@@ -11,65 +11,72 @@ const named = P => P.every(p => p.name), aged = P => P.every(p => p.age > 0);
 const fair = (P, f) => { const c = P.filter(f).length, m = Math.max(1, Math.floor(P.length / 4)); return c >= m && P.length - c >= m; };
 const choose = L => L.length ? L[rnd(L.length)] : null;
 
+// Obligatorio: «tienen que cambiar». Opcional: «pueden cambiar». Solo se obliga a algo que todos los nombrados puedan cumplir.
+const CUANTAS = () => choose(['una persona', 'dos personas', 'dos personas', 'tres personas']);
+const free = S => choose([() => `${S} tienen que cambiar con quien quieran`, () => `${S} pueden cambiar con quien quieran`, () => `${S} pueden cambiar con ${CUANTAS()}`])();
+const one = S => choose([() => `${S} tiene que cambiar con quien quiera`, () => `${S} puede cambiar con quien quiera`, () => `${S} puede cambiar con ${CUANTAS()}`])();
+// Dos grupos calculados: solo es obligatorio si nadie se queda sin pareja.
+const versus = (P, f, S, O) => { const c = P.filter(f).length; return c * 2 == P.length ? `${S} tienen que cambiar con ${O}` : choose([() => `${S} pueden cambiar con ${O}`, () => free(S)])(); };
+
 // Frases calculadas con los números, edades y nombres del grupo. Devuelven null si no encajan.
 const SMART = [
-  ['par', P => 'Los números pares cambian con los impares'],
-  ['mitad', P => P.length > 3 ? `Los números del 1 al ${P.length >> 1} cambian con el resto` : null],
-  ['tres', P => P.length > 5 ? 'Los múltiplos de 3 cambian con quien quieran' : null],
-  ['cinco', P => P.length > 9 ? 'Los números acabados en 5 o en 0 eligen el regalo que quieran' : null],
-  ['cifras', P => fair(P, p => p.n > 9) ? 'Los números de una cifra cambian con los de dos' : null],
-  ['tramo', P => { if (P.length < 10) return null; const a = 1 + rnd(P.length - 5); return `Los números del ${a} al ${a + 5} cambian entre ellos`; }],
-  ['numero', P => `El número ${choose(P).n} elige el regalo que quiera`],
-  ['dosnumeros', P => { const [a, b] = mix(P).map(p => p.n); return `El número ${Math.min(a, b)} cambia con el número ${Math.max(a, b)}`; }],
-  ['edad', P => { if (!aged(P)) return null; const L = [...new Set(P.map(p => p.age))].filter(x => fair(P, p => p.age > x)); const x = choose(L); return x ? `Los mayores de ${x} años cambian con los que tienen ${x} o menos` : null; }],
-  ['edadpar', P => aged(P) && fair(P, p => p.age % 2 == 0) ? 'Los que tienen una edad par cambian con los que la tienen impar' : null],
-  ['joven', P => aged(P) ? 'La persona más joven elige el regalo que quiera' : null],
-  ['mayor', P => aged(P) ? 'La persona de más edad elige el regalo que quiera' : null],
-  ['extremos', P => aged(P) && P.length > 7 ? 'Las tres personas más jóvenes cambian con las tres mayores' : null],
-  ['decena', P => { if (!aged(P)) return null; const d = choose([10, 20, 30, 40, 50, 60, 70].filter(d => { const c = P.filter(p => p.age >= d && p.age < d + 10).length; return c > 1 && c < P.length; })); return d ? `Los que tienen entre ${d} y ${d + 9} años cambian con quien quieran` : null; }],
-  ['letra', P => { if (!named(P)) return null; const l = choose([...'aeiourslnmtc'].filter(l => fair(P, p => plain(p.name).includes(l)))); return l ? `Los que tienen una ${l.toUpperCase()} en el nombre cambian con los que no` : null; }],
-  ['vocal', P => named(P) && fair(P, p => /^[aeiou]/.test(plain(p.name))) ? 'Los nombres que empiezan por vocal cambian con los que empiezan por consonante' : null],
-  ['largo', P => { if (!named(P)) return null; const x = choose([3, 4, 5, 6, 7].filter(x => fair(P, p => p.name.length <= x))); return x ? `Los nombres de ${x} letras o menos cambian con los más largos` : null; }],
-  ['persona1', P => named(P) ? `${choose(P).name} elige el regalo que quiera` : null],
-  ['persona2', P => { if (!named(P)) return null; const [a, b] = mix(P); return `${a.name} cambia su regalo con ${b.name}`; }],
-  ['persona3', P => named(P) ? `${choose(P).name} decide qué dos personas cambian sus regalos` : null],
+  ['par', P => versus(P, p => p.n % 2 == 0, 'Los números pares', 'los impares')],
+  ['mitad', P => P.length > 3 ? versus(P, p => p.n <= P.length >> 1, `Los números del 1 al ${P.length >> 1}`, 'el resto') : null],
+  ['tres', P => P.length > 5 ? free('Los múltiplos de 3') : null],
+  ['cinco', P => P.length > 9 ? free('Los números acabados en 5 o en 0') : null],
+  ['cifras', P => fair(P, p => p.n > 9) ? versus(P, p => p.n < 10, 'Los números de una cifra', 'los de dos') : null],
+  ['tramo', P => { if (P.length < 10) return null; const a = 1 + rnd(P.length - 5); return choose([`Los números del ${a} al ${a + 5} tienen que cambiar entre ellos`, free(`Los números del ${a} al ${a + 5}`)]); }],
+  ['numero', P => one(`El número ${choose(P).n}`)],
+  ['dosnumeros', P => { const [a, b] = mix(P).map(p => p.n); return `El número ${Math.min(a, b)} y el número ${Math.max(a, b)} tienen que cambiar sus regalos`; }],
+  ['edad', P => { if (!aged(P)) return null; const x = choose([...new Set(P.map(p => p.age))].filter(x => fair(P, p => p.age > x))); return x ? versus(P, p => p.age > x, `Los mayores de ${x} años`, `los que tienen ${x} o menos`) : null; }],
+  ['edadx', P => { if (!aged(P)) return null; const x = choose([...new Set(P.map(p => p.age))].filter(x => fair(P, p => p.age > x))); return x ? `Los mayores de ${x} años pueden cambiar con ${CUANTAS()}` : null; }],
+  ['edady', P => { if (!aged(P)) return null; const x = choose([...new Set(P.map(p => p.age))].filter(x => fair(P, p => p.age < x))); return x ? `Los menores de ${x} años pueden cambiar con ${CUANTAS()}` : null; }],
+  ['edadpar', P => aged(P) && fair(P, p => p.age % 2 == 0) ? versus(P, p => p.age % 2 == 0, 'Los que tienen una edad par', 'los que la tienen impar') : null],
+  ['joven', P => aged(P) ? one('La persona más joven') : null],
+  ['mayor', P => aged(P) ? one('La persona de más edad') : null],
+  ['extremos', P => aged(P) && P.length > 7 ? 'Las tres personas más jóvenes tienen que cambiar con las tres mayores' : null],
+  ['decena', P => { if (!aged(P)) return null; const d = choose([10, 20, 30, 40, 50, 60, 70].filter(d => { const c = P.filter(p => p.age >= d && p.age < d + 10).length; return c > 1 && c < P.length; })); return d ? free(`Los que tienen entre ${d} y ${d + 9} años`) : null; }],
+  ['letra', P => { if (!named(P)) return null; const l = choose([...'aeiourslnmtc'].filter(l => fair(P, p => plain(p.name).includes(l)))); return l ? versus(P, p => plain(p.name).includes(l), `Los que tienen una ${l.toUpperCase()} en el nombre`, 'los que no') : null; }],
+  ['vocal', P => named(P) && fair(P, p => /^[aeiou]/.test(plain(p.name))) ? versus(P, p => /^[aeiou]/.test(plain(p.name)), 'Los que tienen un nombre que empieza por vocal', 'los demás') : null],
+  ['largo', P => { if (!named(P)) return null; const x = choose([3, 4, 5, 6, 7].filter(x => fair(P, p => p.name.length <= x))); return x ? versus(P, p => p.name.length <= x, `Los que tienen un nombre de ${x} letras o menos`, 'los demás') : null; }],
+  ['persona1', P => named(P) ? one(choose(P).name) : null],
+  ['persona2', P => { if (!named(P)) return null; const [a, b] = mix(P); return `${a.name} y ${b.name} tienen que cambiar sus regalos`; }],
+  ['persona3', P => named(P) ? `${choose(P).name} puede elegir a dos personas, que tienen que cambiar sus regalos` : null],
 ];
-// Frases que valen para cualquier grupo.
-const FIXED = Object.entries({
-  gafas: 'Los que llevan gafas cambian con los que no', rojo: 'Los que llevan algo rojo cambian con los que no', negro: 'Los que van de negro cambian con quien quieran',
-  mascota: 'Los que tienen mascota cambian con los que no', cafe: 'Los que han tomado café hoy cambian con los que no', reloj: 'Los que llevan reloj cambian con los que no',
-  dulce: 'Los que prefieren dulce cambian con los que prefieren salado', playa: 'Los que prefieren playa cambian con los que prefieren montaña', cocina: 'Los que han ayudado hoy en la cocina eligen el regalo que quieran',
-  madruga: 'Los que han madrugado hoy cambian con los que no', rayas: 'Los que llevan rayas o cuadros cambian con quien quieran', zapatillas: 'Los que llevan zapatillas cambian con los que llevan zapatos',
-  anillo: 'Los que llevan anillo cambian con los que no', pendientes: 'Los que llevan pendientes cambian con los que no', rizos: 'Los que tienen el pelo rizado cambian con los que lo tienen liso',
-  zurdos: 'Los zurdos eligen el regalo que quieran', hermanos: 'Los que tienen hermanos mayores cambian con los que no', primavera: 'Los nacidos en primavera o verano cambian con los nacidos en otoño o invierno',
-  semestre: 'Los nacidos entre enero y junio cambian con los nacidos entre julio y diciembre', diciembre: 'Los que cumplen años en diciembre o enero eligen el regalo que quieran', diapar: 'Los nacidos en día par cambian con los nacidos en día impar',
-  turron: 'Los que prefieren turrón blando cambian con los que lo prefieren duro', uvas: 'Los que alguna vez se han atragantado con las uvas cambian con quien quieran', villancico: 'Los que canten un trozo de villancico eligen el regalo que quieran',
-  gato: 'Los de perros cambian con los de gatos', tele: 'Los que se duermen viendo películas cambian con los que no', tortilla: 'Los de tortilla con cebolla cambian con los de sin cebolla',
-  pina: 'Los que comen pizza con piña cambian con quien quieran', coche: 'Los que han venido en coche cambian con los que no', lejos: 'La persona que viene de más lejos elige el regalo que quiera',
-  ultimo: 'La última persona en llegar hoy cambia con la primera que llegó', alto: 'La persona más alta cambia con la más baja', movil: 'Los que tienen menos de la mitad de batería en el móvil cambian con los que tienen más',
-  nadar: 'Los que se han bañado este año en el mar cambian con los que no', avion: 'Los que han volado este año cambian con los que no', boda: 'Los que han ido a una boda este año eligen el regalo que quieran',
-  nieve: 'Los que saben esquiar cambian con los que no', baile: 'Los que se atreven a bailar ahora mismo eligen el regalo que quieran', instrumento: 'Los que tocan algún instrumento cambian con quien quieran',
-  bolsaroja: 'Las bolsas con algo rojo cambian con las que no tienen',
-  contento: 'Los que no están contentos con su bolsa cambian con quien quieran', impar: 'Los que viven en un número impar cambian con los que viven en uno par', frio: 'Los que tienen frío cambian con los que tienen calor',
-  derecha: 'Todos pasan el regalo a la derecha', izquierda: 'Todos pasan el regalo a la izquierda', dosderecha: 'Todos pasan el regalo dos sitios a la derecha', cincoizq: 'Todos pasan el regalo cinco sitios a la izquierda',
-  enfrente: 'Cada uno cambia con la persona que tiene más lejos', piedra: 'Por parejas, piedra, papel o tijera: quien gana elige bolsa', quieto: 'Nadie cambia. Respirad, que ahora viene lo bueno', centro: 'Todas las bolsas al centro: cada uno coge una distinta',
+// Grupos que la app no puede contar: [quiénes, con quién]. El verbo se sortea cada vez.
+const GROUPS = Object.entries({
+  gafas: ['Los que llevan gafas', 'los que no'], rojo: ['Los que llevan algo rojo', 'los que no'], negro: ['Los que van de negro'], mascota: ['Los que tienen mascota', 'los que no'], cafe: ['Los que han tomado café hoy', 'los que no'], reloj: ['Los que llevan reloj', 'los que no'],
+  dulce: ['Los que prefieren dulce', 'los que prefieren salado'], playa: ['Los que prefieren playa', 'los que prefieren montaña'], cocina: ['Los que han ayudado hoy en la cocina'], madruga: ['Los que han madrugado hoy', 'los que no'], rayas: ['Los que llevan rayas o cuadros'], zapatillas: ['Los que llevan zapatillas', 'los que llevan zapatos'],
+  anillo: ['Los que llevan anillo', 'los que no'], pendientes: ['Los que llevan pendientes', 'los que no'], rizos: ['Los que tienen el pelo rizado', 'los que lo tienen liso'], zurdos: ['Los zurdos'], hermanos: ['Los que tienen hermanos mayores', 'los que no'], primavera: ['Los nacidos en primavera o verano', 'los nacidos en otoño o invierno'],
+  semestre: ['Los nacidos entre enero y junio', 'los nacidos entre julio y diciembre'], diciembre: ['Los que cumplen años en diciembre o enero'], diapar: ['Los nacidos en día par', 'los nacidos en día impar'], turron: ['Los que prefieren turrón blando', 'los que lo prefieren duro'], uvas: ['Los que alguna vez se han atragantado con las uvas'], villancico: ['Los que canten un trozo de villancico'],
+  gato: ['Los de perros', 'los de gatos'], tele: ['Los que se duermen viendo películas', 'los que no'], tortilla: ['Los de tortilla con cebolla', 'los de sin cebolla'], pina: ['Los que comen pizza con piña'], coche: ['Los que han venido en coche', 'los que no'], movil: ['Los que tienen menos de la mitad de batería en el móvil', 'los que tienen más'],
+  nadar: ['Los que se han bañado este año en el mar', 'los que no'], avion: ['Los que han volado este año', 'los que no'], boda: ['Los que han ido a una boda este año'], nieve: ['Los que saben esquiar', 'los que no'], baile: ['Los que se atreven a bailar ahora mismo'], instrumento: ['Los que tocan algún instrumento'],
+  bolsaroja: ['Los que tienen una bolsa con algo rojo', 'los que no'], contento: ['Los que no están contentos con su bolsa'], impar: ['Los que viven en un número impar', 'los que viven en uno par'], frio: ['Los que tienen frío', 'los que tienen calor'],
+}).map(([id, [S, O]]) => [id, () => O && rnd(2) ? `${S} pueden cambiar con ${O}` : free(S)]);
+const SOLO = [['lejos', () => one('La persona que viene de más lejos')], ['ultimo', () => 'La última persona en llegar hoy tiene que cambiar con la primera que llegó'], ['alto', () => 'La persona más alta tiene que cambiar con la más baja']];
+// Frases para todo el grupo: sale al menos una cada cinco, para que todos se muevan.
+const ALL = Object.entries({
+  derecha: 'Todos tienen que pasar el regalo a la derecha', izquierda: 'Todos tienen que pasar el regalo a la izquierda', dosderecha: 'Todos tienen que pasar el regalo dos sitios a la derecha', tresizq: 'Todos tienen que pasar el regalo tres sitios a la izquierda', cuatroder: 'Todos tienen que pasar el regalo cuatro sitios a la derecha',
+  centro: 'Todos tienen que dejar su bolsa en el centro y coger otra distinta', todos1: 'Todos pueden cambiar con quien quieran', todos2: 'Todos pueden cambiar con dos personas', lado: 'Todos pueden cambiar con la persona que tienen al lado', opuesto: 'Todos pueden cambiar con la persona que tienen más lejos', diez: 'Todos tienen diez segundos y pueden cambiar con quien quieran', trios: 'Todos tienen que hacer grupos de tres o más y pasarse las bolsas en círculo',
 }).map(([id, t]) => [id, () => t]);
-const PHRASES = [...SMART, ...FIXED];
-// Saca una frase: ni las de esta partida (used) ni, mientras queden otras, las de años anteriores (avoid).
-function nextPhrase(P, used, avoid) {
+const PHRASES = [...SMART, ...GROUPS, ...SOLO, ...ALL];
+// Saca una frase: ni las de esta partida (used) ni, mientras queden otras, las de años anteriores (avoid). all: que afecte a todo el grupo.
+function nextPhrase(P, used, avoid, all) {
+  const pool = all ? ALL : PHRASES.filter(x => !ALL.includes(x));
   for (const f of [x => !used.includes(x) && !avoid.includes(x), x => !used.includes(x), () => true])
-    for (const [id, make] of mix(PHRASES.filter(([id]) => f(id)))) { const t = make(P); if (t) return { id, t }; }
+    for (const [id, make] of mix(pool.filter(([id]) => f(id)))) { const t = make(P); if (t) return { id, t }; }
 }
+const allRound = i => i % 5 == 3;
 // Ruleta: [id, texto corto del gajo, texto completo]. Cada partida usa 8, distintas de las de la anterior.
 const SPINS = [
-  ['elige', 'Elige', 'Cambia tu bolsa por la que quieras'], ['quieto', 'Quieto', 'Te quedas como estás'],
-  ['derecha', 'Derecha', 'Todos pasan su bolsa a la derecha'], ['izquierda', 'Izquierda', 'Todos pasan su bolsa a la izquierda'],
-  ['vecino', 'Al lado', 'Cambia con la persona que tienes a tu derecha'], ['lejos', 'Lejos', 'Cambia con la persona que tienes más lejos'],
-  ['blindado', 'Blindaje', 'Nadie puede quitarte la bolsa en las tres próximas tiradas'], ['manda', 'Mandas', 'Elige a dos personas: cambian sus bolsas entre ellas'],
-  ['joven', 'Joven', 'Cambia con la persona más joven. Si eres tú, elige con quién cambias'], ['mayor', 'Mayor', 'Cambia con la persona de más edad. Si eres tú, elige con quién cambias'],
-  ['ojos', 'A ciegas', 'Cierra los ojos y señala: cambias con quien te toque'], ['reto', 'Reto', 'Reta a alguien a piedra, papel o tijera. Quien gane decide si cambiáis'],
-  ['media', 'Mitades', 'Tu mitad de la sala cambia con la otra mitad'], ['tres', 'Trío', 'Elige a dos personas y pasaos las bolsas en círculo'],
-  ['regala', 'Te eligen', 'La última persona que tiró decide con quién cambias. Si eres la primera, decides tú'], ['doble', 'Doble', 'Cambia dos veces, con dos personas distintas'],
+  ['elige', 'Elige', 'Puedes cambiar con quien quieras'], ['todos', 'Todos', 'Todos pueden cambiar con quien quieran'],
+  ['derecha', 'Derecha', 'Todos tienen que pasar su bolsa a la derecha'], ['izquierda', 'Izquierda', 'Todos tienen que pasar su bolsa a la izquierda'],
+  ['vecino', 'Al lado', 'Tienes que cambiar con la persona de tu derecha'], ['lejos', 'Lejos', 'Tienes que cambiar con la persona que tienes más lejos'],
+  ['blindado', 'Blindaje', 'Puedes cambiar con quien quieras. Nadie te la quita en tres tiradas'], ['manda', 'Mandas', 'Elige a dos personas, que tienen que cambiar. Después, puedes cambiar tú'],
+  ['joven', 'Joven', 'Tienes que cambiar con la persona más joven. Si eres tú, elige con quién'], ['mayor', 'Mayor', 'Tienes que cambiar con la persona de más edad. Si eres tú, elige con quién'],
+  ['ojos', 'A ciegas', 'Cierra los ojos y señala: tienes que cambiar con quien te toque'], ['reto', 'Reto', 'Reta a alguien a piedra, papel o tijera. Quien gane puede cambiar con quien quiera'],
+  ['media', 'Mitades', 'Todos pueden cambiar con alguien de la otra mitad de la sala'], ['tres', 'Trío', 'Elige a dos personas: los tres tenéis que pasaros las bolsas en círculo'],
+  ['dos', 'Dos más', 'Tú y dos personas que elijas podéis cambiar con quien queráis'], ['doble', 'Doble', 'Puedes cambiar dos veces, con dos personas distintas'],
 ];
 function makeWheel(P, total, avoid) {
   const wheel = mix(mix(SPINS.map(s => s[0])).sort((a, b) => avoid.includes(a) - avoid.includes(b)).slice(0, 8));
@@ -84,4 +91,4 @@ const ageOf = (by, now = new Date()) => by ? now.getFullYear() - by : 0;
 function parseList(txt, now = new Date()) {
   return txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map((l, i) => { const m = l.match(/^(.*?)[\s,;:]*(\d{1,3})?(?:\s*años)?$/); return { n: i + 1, name: m[1].trim().slice(0, 18), by: m[2] ? now.getFullYear() - +m[2] : 0 }; });
 }
-if (typeof module != 'undefined') module.exports = { rnd, PHRASES, SMART, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, label, tidy, mix, fair };
+if (typeof module != 'undefined') module.exports = { rnd, PHRASES, SMART, ALL, allRound, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, label, tidy, mix, fair };

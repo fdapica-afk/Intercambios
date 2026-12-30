@@ -5,15 +5,15 @@ const cycle = (L, total) => { const o = []; while (o.length < total) { const m =
 
 // Órdenes para todo el grupo (Dados y Cartas).
 const ORDENES = [
-  'Todos pasan la bolsa a la derecha', 'Todos pasan la bolsa a la izquierda', 'Todos pasan la bolsa dos sitios a la derecha', 'Todos pasan la bolsa tres sitios a la izquierda', 'Todos pasan la bolsa cuatro sitios a la derecha',
-  'Cada uno cambia con la persona que tiene enfrente', 'Los números pares cambian con los impares', 'Media sala cambia con la otra media', 'Por parejas, cambia con quien tienes al lado',
-  'Todas las bolsas al centro: cada uno coge una distinta', 'Diez segundos para cambiar con quien quieras', 'Cambia con alguien con quien todavía no hayas cambiado', 'Cambia con alguien que lleve un color parecido al tuyo',
-  'Cambia con alguien que te saque o a quien saques diez años', 'Cambia con alguien nacido en tu mismo mes, o en el más cercano', 'Los que están de pie cambian con los que están sentados', 'Cambia con la persona que tienes más lejos',
-  'Haced grupos de tres y pasaos las bolsas en círculo', 'Haced grupos de cuatro y repartid las bolsas a ciegas', 'Cambia con alguien de tu misma altura, más o menos', 'Piedra, papel o tijera por parejas: quien gana elige bolsa',
-  'Cambia con alguien con quien hayas hablado poco hoy', 'Todos cambian dos veces seguidas, con dos personas distintas', 'Los que están más cerca de la puerta cambian con los que están más lejos', 'Cambia con alguien que tenga tu mismo número de hermanos',
+  'Todos tienen que pasar la bolsa a la derecha', 'Todos tienen que pasar la bolsa a la izquierda', 'Todos tienen que pasar la bolsa dos sitios a la derecha', 'Todos tienen que pasar la bolsa tres sitios a la izquierda', 'Todos tienen que pasar la bolsa cuatro sitios a la derecha',
+  'Todos pueden cambiar con la persona que tienen enfrente', 'Todos pueden cambiar con quien tenga un número par, si el suyo es impar, y al revés', 'Todos pueden cambiar con alguien de la otra mitad de la sala', 'Todos pueden cambiar con quien tienen al lado',
+  'Todos tienen que dejar su bolsa en el centro y coger otra distinta', 'Todos tienen diez segundos y pueden cambiar con quien quieran', 'Todos pueden cambiar con alguien con quien todavía no hayan cambiado', 'Todos pueden cambiar con alguien que lleve un color parecido al suyo',
+  'Todos pueden cambiar con dos personas', 'Todos pueden cambiar con alguien nacido en su mismo mes, o en el más cercano', 'Todos pueden cambiar con quien quieran', 'Todos pueden cambiar con la persona que tienen más lejos',
+  'Todos tienen que hacer grupos de tres o más y pasarse las bolsas en círculo', 'Todos tienen que hacer grupos de cuatro o más y repartirse las bolsas a ciegas', 'Todos pueden cambiar con alguien de su misma altura, más o menos', 'Todos pueden jugar a piedra, papel o tijera con alguien: quien gana elige bolsa',
+  'Todos pueden cambiar con alguien con quien hayan hablado poco hoy', 'Todos pueden cambiar con tres personas', 'Todos pueden cambiar con alguien de otra edad', 'Todos pueden cambiar con alguien que tenga su mismo número de hermanos',
 ];
-// Bolas especiales del bingo; las demás son el número de una persona.
-const BOLAS = ['¡Línea! Todos pasan la bolsa a la derecha', '¡Línea! Todos pasan la bolsa a la izquierda', '¡Línea! Los números que ya han salido cambian con los que no', '¡Línea! Los números pares cambian con los impares', '¡Línea! Cambian entre ellos los tres últimos números que han salido', '¡Línea! Todos pasan la bolsa tres sitios a la derecha'];
+// Bolas especiales del bingo; las demás son números de personas.
+const BOLAS = ['¡Línea! Todos tienen que pasar la bolsa a la derecha', '¡Línea! Todos tienen que pasar la bolsa a la izquierda', '¡Línea! Todos pueden cambiar con quien quieran', '¡Línea! Todos pueden cambiar con dos personas', '¡Línea! Todos tienen que pasar la bolsa dos sitios a la izquierda', '¡Línea! Todos tienen que pasar la bolsa tres sitios a la derecha'];
 const RETOS = [
   'Piedra, papel o tijera, al mejor de tres', 'Aguantad la mirada: quien se ría primero, pierde', 'A la pata coja: gana quien aguante más', 'Pares o nones', 'Decid capitales de Europa por turnos: quien se quede en blanco, pierde', 'Pulso de pulgares', 'Decid nombres de villancicos por turnos: quien repita, pierde',
   'Quién dice más rápido «tres tristes tigres» sin equivocarse', 'Aguantad la respiración: gana quien dure más', 'Contad hacia atrás de 30 a 0: gana quien acabe primero', 'Quién imita mejor a un animal: decide el grupo', 'Quién canta mejor un villancico: decide el grupo', 'Adivinad el número del 1 al 50 que piensa otra persona: gana quien más se acerque',
@@ -24,15 +24,16 @@ const RETOS = [
 ];
 // Cartas: [nombre, qué hace, cuándo].
 const CARTAS = {
-  robo: ['Robo', 'Cambia tu bolsa con la persona que quieras. No puede negarse.', 'Cuando quieras'], escudo: ['Escudo', 'Alguien quiere cambiar contigo: dile que no y quédate con tu bolsa.', 'Cuando vayan a por tu bolsa'],
-  ancla: ['Ancla', 'No sigues la orden de esta ronda: te quedas con tu bolsa y los demás se saltan tu sitio.', 'Antes de cumplir una orden'], celestina: ['Celestina', 'Elige a dos personas: cambian sus bolsas entre ellas.', 'Cuando quieras'],
-  viento: ['Viento', 'Todos pasan la bolsa a la derecha.', 'Cuando quieras'], marea: ['Marea', 'Todos pasan la bolsa a la izquierda.', 'Cuando quieras'], trio: ['Trío', 'Elige a dos personas y pasaos las tres bolsas en círculo.', 'Cuando quieras'],
-  bis: ['Bis', 'La orden de esta ronda se repite entera.', 'Después de cumplir una orden'], marcha: ['Marcha atrás', 'Se deshace el último cambio.', 'Justo después de un cambio'], duelo: ['Duelo', 'Reta a alguien a piedra, papel o tijera. Si ganas, cambiáis.', 'Cuando quieras'],
+  robo: ['Robo', 'Puedes cambiar con la persona que quieras. No puede negarse.', 'Cuando quieras'], escudo: ['Escudo', 'Alguien quiere cambiar contigo: puedes decirle que no y quedarte con tu bolsa.', 'Cuando vayan a por tu bolsa'],
+  ancla: ['Ancla', 'No tienes que cumplir la orden de esta ronda: te quedas con tu bolsa y los demás se saltan tu sitio.', 'Antes de cumplir una orden'], celestina: ['Celestina', 'Elige a dos personas: tienen que cambiar sus bolsas entre ellas.', 'Cuando quieras'],
+  viento: ['Viento', 'Todos tienen que pasar la bolsa a la derecha.', 'Cuando quieras'], marea: ['Marea', 'Todos tienen que pasar la bolsa a la izquierda.', 'Cuando quieras'], trio: ['Trío', 'Elige a dos personas: los tres tenéis que pasaros las bolsas en círculo.', 'Cuando quieras'],
+  bis: ['Bis', 'La orden de esta ronda se repite entera.', 'Después de cumplir una orden'], marcha: ['Marcha atrás', 'Se tiene que deshacer el último cambio.', 'Justo después de un cambio'], duelo: ['Duelo', 'Reta a alguien a piedra, papel o tijera. Si ganas, tenéis que cambiar.', 'Cuando quieras'],
 };
+// En cada extracción salen los números necesarios para que, al acabar, hayan salido todos.
 function makeBingo(P, total, avoid) {
-  const nums = cycle(P.map(p => p.n), total), esp = take(BOLAS.map((_, i) => i), Math.floor(total / 5), avoid), used = [];
-  const balls = nums.map((n, i) => { if (i % 5 != 4) return { n }; const b = esp[(i - 4) / 5]; used.push(b); return { t: BOLAS[b] }; });
-  return { balls, used };
+  const used = take(BOLAS.map((_, i) => i), Math.floor(total / 5), avoid), k = total - used.length, all = P.map(p => p.n);
+  const nums = cycle(all, Math.max(k, all.length)), N = nums.length, size = i => Math.floor((i + 1) * N / k) - Math.floor(i * N / k);
+  let c = 0, e = 0; return { balls: Array.from({ length: total }, (_, i) => i % 5 == 4 ? { t: BOLAS[used[e++]] } : { n: nums.splice(0, size(c++)) }), used };
 }
 function makeDice(total, avoid) { const used = take(ORDENES.map((_, i) => i), 6, avoid); return { faces: used.map(i => ORDENES[i]), rolls: Array.from({ length: total }, () => rnd(6)), used }; }
 function makeDuels(P, total, avoid) {

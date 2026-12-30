@@ -12,6 +12,8 @@ Cada persona empieza con una bolsa cerrada. La app va diciendo cómo se mueven l
 - **Duelos**: dos personas, un reto; quien gana decide.
 - **Cartas**: una carta secreta por persona, además de una orden en cada ronda.
 
+En todos los juegos, antes de abrir, quien siga con la bolsa con la que empezó puede cambiarla. «Tienen que» es obligatorio y «pueden» es opcional.
+
 Los nombres, las edades y las partidas se guardan solo en el navegador del dispositivo; no se envían a ningún sitio.
 
 ## Desarrollo

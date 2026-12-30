@@ -35,8 +35,8 @@ function makeStory(P, total, avoid) {
     if (bag.length < 2) bag = mix(P);
     const A = label(bag.pop()), B = label(bag.pop()), ops = [];
     const text = EPISODIOS[id].replace(/\{D\}|\[\[/g, m => {
-      if (m == '[[') { ops.push({ t: tidy(`${A} y ${B} cambian sus regalos`), dir: 0 }); return m; }
-      const d = Math.random() < .5 ? 'derecha' : 'izquierda'; ops.push({ t: `Todos pasan el regalo a la ${d}`, dir: d == 'derecha' ? 1 : -1 }); return `{${d}}`;
+      if (m == '[[') { ops.push({ t: tidy(`${A} y ${B} tienen que cambiar sus regalos`), dir: 0 }); return m; }
+      const d = Math.random() < .5 ? 'derecha' : 'izquierda'; ops.push({ t: `Todos tienen que pasar el regalo a la ${d}`, dir: d == 'derecha' ? 1 : -1 }); return `{${d}}`;
     });
     return { id, text: tidy(text.replace(/\{A\}/g, A).replace(/\{B\}/g, B)), ops };
   });
