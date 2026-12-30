@@ -65,7 +65,7 @@ const V = {
   nums: () => page('w', `${top('Volver al juego', '', 'seguir')}<div class="t"><h2>Números</h2></div><div class="p list"><div class="rows">${S.g.P.map(p => `<div class="row">${av(p.n)}<b>${esc(p.name) || '<span style="font-weight:500">Sin nombre</span>'}</b><span>${p.age ? p.age + ' años' : ''}</span></div>`).join('')}</div></div>`),
   gira: () => { const g = S.g, t = g.turns[g.i - 1]; return page('blue', `${gtop(`Turno ${g.i} de ${g.total}`)}<div class="t"><p class="pre">Le toca a…</p><h1>${esc(g.P[t.n - 1].name || `El número ${t.n}`)}</h1></div><div class="p">${wheel(g.wheel, g.i > 1 ? angle(g.turns[g.i - 2]) - 1800 : 0)}</div><div class="a">${btn('girar', 'Girar la ruleta')}</div>`); },
   sale: () => { const g = S.g, t = g.turns[g.i - 1]; return page('blue', `${gtop(`Turno ${g.i} de ${g.total}`)}<div class="t"><p class="pre">${esc(g.P[t.n - 1].name || `Número ${t.n}`)}</p><h1>${spinOf(g.wheel[t.k])[2]}</h1></div><div class="p">${wheel(g.wheel, angle(t) - 1800)}</div><div class="a">${btn('hecho', g.i < g.total ? 'Siguiente turno' : 'Terminar')}</div>`); },
-  cuento: () => { const g = S.g, e = g.story[g.i - 1]; return page('sun', `${gtop(`Parte ${g.i} de ${g.total}`)}<div class="t"><p class="story">${esc(e.text).replace(/\[\[/g, '<mark>').replace(/\]\]/g, '</mark>').replace(/\{(derecha|izquierda)\}/g, '<mark>$1</mark>')}</p></div><div class="p" style="justify-content:flex-end"><div class="steps">${e.ops.map((o, i) => `<div>${arrow(o.dir)}<span>${e.ops.length > 1 ? `${i + 1}. ` : ''}${esc(o.t)}</span></div>`).join('')}</div></div><div class="a">${btn('hecho', g.i < g.total ? 'Seguir leyendo' : 'Terminar el cuento', 'd')}</div>`); },
+  cuento: () => { const g = S.g, e = g.story.parts[g.i - 1]; return page('sun', `${gtop(`Parte ${g.i} de ${g.total}`)}<div class="t"><p class="pre">${esc(g.story.title)}</p><p class="story${e.text.length > 250 ? ' mucho' : ''}">${esc(e.text).replace(/\[\[/g, '<mark>').replace(/\]\]/g, '</mark>')}</p></div><div class="p" style="justify-content:flex-end"><div class="steps">${e.ops.map((o, i) => `<div>${arrow(o.dir)}<span>${e.ops.length > 1 ? `${i + 1}. ` : ''}${esc(o.t)}</span></div>`).join('')}</div></div><div class="a">${btn('hecho', g.i < g.total ? 'Seguir leyendo' : 'Terminar el cuento', 'd')}</div>`); },
   bola: () => { const g = S.g, b = g.balls[g.i - 1], now = b.n || [], out = new Set(g.balls.slice(0, g.i).flatMap(x => x.n || [])), who = now.map(n => esc(g.P[n - 1].name || `el ${n}`)), many = now.length > 1; return page('green', `${gtop(`Bola ${g.i} de ${g.total}`)}<div class="t">${b.t ? `<h1>${b.t}</h1>` : `<div class="balls${now.length > 2 ? ' small' : ''}">${now.map(n => `<div class="ball">${n}</div>`).join('')}</div><h1 ${now.length > 2 ? 'class="long"' : ''}>${g.P[0].name || many ? tidyList(who) : `Número ${now[0]}`}</h1><p>${many ? 'Pueden' : 'Puede'} cambiar con quien ${many ? 'quieran' : 'quiera'}.</p>`}</div><div class="p"><div class="board">${g.P.map(p => `<span class="${now.includes(p.n) ? 'now' : out.has(p.n) ? 'out' : ''}">${p.n}</span>`).join('')}</div></div><div class="a">${btn('hecho', g.i < g.total ? 'Sacar otra bola' : 'Terminar')}</div>`); },
   ultima: () => page('sun', `${gtop('Última oportunidad')}<div class="t" style="margin:auto 0"><h1>Quien tenga todavía el regalo con el que empezó puede cambiar con quien quiera</h1><p>La otra persona no puede negarse.</p></div><div class="p" style="flex:none">${svg(350, 150, gift(10, 10, 1.35, '#d92b3a', '#fff') + '<path d="M160 60h46M194 46l16 14-16 14M206 104h-46M174 90l-16 14 16 14" stroke="#2b0b12" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + gift(224, 30, 1.15, '#0e5a45', '#ffd0d8'))}</div><div class="a">${btn('hecho', 'Terminar', 'd')}</div>`),
   tira: () => dice(false), cae: () => dice(true),
@@ -91,9 +91,9 @@ function phrase() { const g = S.g; g.op = nextPhrase(g.P, [...g.used, ...g.skip]
 function start(game) {
   const P = people(); undo = []; S.g = { ver: 2, game, P, i: 1, total: moves(game), used: [], skip: [], said: [] };
   if (game == 'frases') return phrase();
-  if (game == 'cuento') { S.g.story = makeStory(P, S.g.total, past('cuento', 1)); S.g.used = S.g.story.map(e => e.id); return go('cuento'); }
+  if (game == 'cuento') { S.g.story = makeStory(P, S.g.total, past('cuento', 30)); S.g.used = [S.g.story.id]; S.g.said = [S.g.story.title]; return go('cuento'); }
   const a = past(game, 1), t = S.g.total;
-  Object.assign(S.g, game == 'ruleta' ? makeWheel(P, t, a) : game == 'bingo' ? makeBingo(P, t, a) : game == 'dados' ? makeDice(t, a) : game == 'duelos' ? makeDuels(P, t, a) : makeCards(P, t, a));
+  Object.assign(S.g, game == 'ruleta' ? makeWheel(P, t, a) : game == 'bingo' ? makeBingo(P, t, a) : game == 'dados' ? makeDice(t, a, P.length) : game == 'duelos' ? makeDuels(P, t, a) : makeCards(P, t, a));
   if (game == 'ruleta') S.g.used = S.g.wheel;
   go(game == 'cartas' ? 'reparto' : FIRST[game]);
 }
@@ -168,7 +168,7 @@ $.addEventListener('change', e => { if (e.target.id != 'num') return; if (e.targ
 $.addEventListener('focusin', e => { if (e.target.id == 'num') e.target.select(); });
 $.addEventListener('keydown', e => { if (e.target.id == 'num' && e.key == 'Enter') e.target.blur(); if (e.target.id == 'lname' && e.key == 'Enter') A.guardarya(); });
 S.lists = S.lists || []; if (S.saved) { S.lists.push({ name: 'Mi lista', at: Date.now(), P: S.saved }); S.cur = 'Mi lista'; delete S.saved; } // lista única de la versión anterior
-if (S.g && S.g.ver != 2) S.g = null; // partida a medias de una versión anterior
+if (S.g && (S.g.ver != 2 || (S.g.game == 'cuento' && !S.g.story.parts))) S.g = null; // partida a medias de una versión anterior
 if (S.v == 'vercarta' && S.g) { S.g.peek = 0; S.v = S.g.v; } // al recargar, la carta no se queda a la vista
 render();
 }

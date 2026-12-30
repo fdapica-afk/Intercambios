@@ -1,86 +1,119 @@
 'use strict';
-// Episodios del cuento: [texto, ...órdenes]. {A}, {B}, {C}, {E}, {F} y {G}: nombres, siempre distintos entre sí. {D}: derecha o izquierda al azar (todos pasan el regalo).
-// Cada [[trozo resaltado]] corresponde, por orden, a una de las órdenes que siguen al texto.
-const EPISODIOS = [
-  ['Aquella noche, {A} miró a la {D} y vio una luz en la ventana. {B} salió corriendo hacia la {D} y tropezó con un paquete enorme.'],
-  ['Se oyó un golpe en el tejado. «¡Viene de la {D}!», gritó {A}. {B} se escondió debajo de la mesa con un trozo de turrón.'],
-  ['De pronto se fue la luz. {A} buscó una vela a la {D}, {B} la buscó a la {D}, y quien la encontró fue el gato.'],
-  ['Un camello aparcó en doble fila. {A} le pidió que se moviera a la {D}, pero el camello solo hacía caso a {B}.'],
-  ['La abuela del cuento sentenció: «El que mire a la {D} friega los platos». {A} miró sin querer. {B} se rio demasiado pronto.'],
-  ['El robot aspirador se rebeló: giró a la {D}, luego a la {D}, y se llevó por delante la zapatilla de {A}.'],
-  ['Pasó un tren de juguete por debajo del sofá. Salió por la {D} con un mensaje: «{B} sabe la verdad».'],
-  ['Un loro empezó a repetir: «¡A la {D}! ¡A la {D}!». {A} juró que no era suyo.'],
-  ['Las galletas salieron con forma de flecha. Todas apuntaban a la {D}, menos la de {B}, que parecía una patata.'],
-  ['El mapa era muy claro: tres pasos al frente y uno a la {D}. {A} lo leyó del revés, acabó en la cocina y [[se cambió el regalo con {B}]] para disimular.', '{A} y {B} tienen que cambiar sus regalos'],
-  ['El duende del desván puso una condición: [[{A} y {B} se cambiaron los regalos]]. Después señaló hacia la {D} y desapareció.', '{A} y {B} tienen que cambiar sus regalos'],
-  ['El reloj se paró a las doce y [[cada uno se quedó mirando a quien tenía enfrente]]. {A} parpadeó antes que nadie.', 'Todos pueden cambiar con la persona que tienen enfrente'],
-  ['Un vendaval abrió la puerta y [[las bolsas volaron hasta el centro del salón]]. Cuando volvió la calma, {A} tenía una zapatilla en la cabeza.', 'Todos tienen que dejar su bolsa en el centro y coger otra distinta'],
-  ['La orquesta tocó un vals y [[todo el mundo buscó pareja de baile]]. {A} pisó a {B} dos veces, y las dos aposta.', 'Todos pueden cambiar con quien quieran'],
-  ['Una bruja miope lanzó un hechizo que [[solo afectaba a quien llevara gafas]]. {A} se las quitó corriendo, por si acaso.', 'Los que llevan gafas pueden cambiar con dos personas'],
-  ['El toro de la plaza se escapó y [[embistió a todo el que iba de rojo]]. {B} se tapó con el mantel, que también era rojo.', 'Los que llevan algo rojo tienen que cambiar con quien quieran'],
-  ['La persona más anciana del lugar contó un secreto al oído de la más joven, y [[las dos se intercambiaron los regalos]]. {A} intentó escuchar, pero solo oyó «croquetas».', 'La persona de más edad y la más joven tienen que cambiar sus regalos'],
-  ['En mitad de la cena entró un pirata y [[dio a {A} derecho a botín]]. {B} pidió ser el loro.', '{A} puede cambiar con quien quiera'],
-  ['Un genio salió de la botella de sidra y [[concedió dos deseos a {B}]]. {A} se quejó: en los cuentos siempre son tres.', '{B} puede cambiar con dos personas'],
-  ['Dos pueblos vecinos llevaban cien años sin hablarse. Esa noche, [[media sala firmó la paz con la otra media]]. {A} puso el turrón.', 'Todos pueden cambiar con alguien de la otra mitad de la sala'],
-  ['El cartero trajo una carta para [[todos los que habían nacido en primavera o en verano]]. {A} la leyó en voz alta, aunque no le tocaba.', 'Los nacidos en primavera o verano pueden cambiar con quien quieran'],
-  ['La nevada dejó a la gente aislada en [[grupos de tres alrededor de cada estufa]]. {B} se quedó con la única manta.', 'Todos tienen que hacer grupos de tres o más y pasarse las bolsas en círculo'],
-  ['El perro de la casa olfateó las bolsas y [[solo se fio de quienes tenían mascota]]. A {A} le lamió la cara entera.', 'Los que tienen mascota pueden cambiar con los que no'],
-  ['La maga pidió voluntarios. [[{A} entró en la caja y salió {B}]]. Nadie supo explicar cómo, ni por qué olía a mandarina.', '{A} y {B} tienen que cambiar sus regalos'],
-  ['La campana sonó [[tres veces, y con cada una la rueda giró un sitio]]. {A} perdió la cuenta en la segunda.', 'Todos tienen que pasar el regalo tres sitios a la izquierda'],
-  ['Un gigante sacudió la mesa y [[todo saltó dos sitios más allá]]. {B} salvó la sopa, pero no el mantel.', 'Todos tienen que pasar el regalo dos sitios a la derecha'],
-  ['El espejo del pasillo hablaba: «[[Quien se haya levantado hoy temprano tendrá premio]]». {A} dijo que a las once también es temprano.', 'Los que han madrugado hoy pueden cambiar con quien quieran'],
-  ['Los fantasmas del castillo jugaban a piedra, papel o tijera, y [[retaron a todos los presentes]]. {A} sacó «pozo», que ni siquiera existe.', 'Todos pueden jugar a piedra, papel o tijera con alguien: quien gana elige bolsa'],
-  ['La puerta secreta solo se abría [[para los números pares]]. {B} contó con los dedos y le salió un decimal.', 'Los números pares pueden cambiar con quien quieran'],
-  ['Al otro lado del río esperaban [[los números impares, con una barca y mucha prisa]]. {A} llevaba los remos del revés.', 'Los números impares pueden cambiar con quien quieran'],
-  ['Un ladrón de guante blanco apagó las luces. [[{B} aprovechó la oscuridad y cogió otra bolsa]]. {A} lo vio todo y no dijo nada, a cambio de dos polvorones.', '{B} tiene que cambiar con quien quiera'],
-  ['El hada madrina llegó tarde, como siempre, y [[premió a la última persona que había entrado por la puerta]]. {A} dijo que eso no era justo.', 'La última persona en llegar hoy puede cambiar con quien quiera'],
-  ['El sastre real tomó medidas y [[confundió a la persona más alta con la más baja]]. A {B} le hizo un sombrero para tres cabezas.', 'La persona más alta y la más baja tienen que cambiar sus regalos'],
-  ['En el banquete, [[los golosos se sentaron con los de salado]] y hubo un debate muy serio sobre la tortilla. {A} pidió que constara en acta.', 'Los que prefieren dulce pueden cambiar con los que prefieren salado'],
-  ['El tesoro tenía un cartel: «[[Coged lo que podáis en diez segundos]]». {B} tardó nueve en leerlo.', 'Todos tienen diez segundos y pueden cambiar con quien quieran'],
-  ['Al amanecer, [[cada cual se despidió de quien tenía al lado]] con un abrazo larguísimo. {A} aún no ha soltado a {B}.', 'Todos pueden cambiar con la persona que tienen al lado'],
-  ['El juez del reino dictó sentencia: «[[Que {A} decida quiénes hacen las paces]]». {B} pidió un abogado.', '{A} puede elegir a dos personas, que tienen que cambiar sus regalos'],
-  ['Una bruja con mucho frío [[encantó a todos los que llevaban calcetines de colores]]. {A} escondió los pies debajo de la silla.', 'Los que llevan calcetines de colores tienen que cambiar con quien quieran'],
-  ['En el guardarropa hubo un lío tremendo: [[{A} se llevó el abrigo de {B}]] y [[{C} salió con las botas de {E}]]. Para arreglarlo, cambiaron también los regalos.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['[[{A} le debía un favor a {B}]] desde el verano. [[{C} le debía a {E} dos cenas y una disculpa]]. Aquella noche se saldaron todas las deudas.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['En el barco solo quedaban dos camarotes. [[{A} y {B} discutieron por la ventana]], [[{C} y {E} por la litera de arriba]], y el capitán puso paz a su manera.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['La pitonisa se equivocó de futuro: [[le contó a {A} el de {B}]] y [[a {C} el de {E}]]. No admitía devoluciones, pero sí cambios.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['Hubo tres empates en el concurso de villancicos: [[{A} con {B}]], [[{C} con {E}]] y [[{F} con {G}]]. El jurado, que tenía sueño, repartió los premios a voleo.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
-  ['El cartero iba con prisa y mezcló los paquetes: [[el de {A} llegó a casa de {B}]], [[el de {C} a la de {E}]] y [[el de {F} a la de {G}]].', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
-  ['En el baile de máscaras nadie sabía quién era quién. [[{A} bailó con {B}]], [[{C} con {E}]] y [[{F} con {G}]], y a medianoche cada pareja se cambió algo más que la máscara.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
-  ['La niebla era tan espesa que [[{A} saludó a {B} creyendo que era su sombra]], y [[{C} le dio la mano a {E} pensando que era un perchero]].', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['El ascensor se paró con cuatro dentro. [[{A} y {B} compartieron un caramelo]]. [[{C} y {E} compartieron el pánico]]. Al salir ya eran como de la familia.', '{A} y {B} pueden cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['Un hechizo mal pronunciado cambió las voces: [[{A} hablaba como {B}]] y [[{C} cantaba como {E}]]. Se deshacía cambiando los regalos.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['En la fila del chocolate, [[{A} se coló delante de {B}]]. Más atrás, [[{C} le guardaba el sitio a {E}]]. El destino tomó nota de todo.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} pueden cambiar sus regalos'],
-  ['Aparecieron tres llaves y tres cofres. [[{A} abrió el de {B}]], [[{C} el de {E}]] y [[{F} el de {G}]]. Ninguno quiso cerrar el suyo.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
-  ['[[{A} soñó que {B} tenía justo lo que quería]]. [[{C} soñó lo mismo con {E}]]. Los sueños de esa noche, dicen, no se pueden ignorar.', '{A} y {B} pueden cambiar sus regalos', '{C} y {E} pueden cambiar sus regalos'],
-  ['El detective reunió a los sospechosos. [[{A} acusó a {B}]], [[{C} acusó a {E}]] y [[{F} acusó a {G}]]. Resultó que había sido el gato, pero ya era tarde.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
-  ['Se rifaron las sillas junto a la chimenea. [[{A} le ganó la suya a {B}]] por los pelos y [[{C} se la cedió a {E}]] a cambio de algo mejor.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['En la foto del grupo, [[{A} le puso cuernos a {B}]] y [[{C} le tapó la cara a {E}]]. El fotógrafo exigió una compensación inmediata.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos'],
-  ['[[{A}, {B} y {C} hicieron un juramento]] con los meñiques entrelazados: lo que era de uno sería del siguiente. {E} pidió entrar y llegó tarde.', '{A}, {B} y {C} tienen que pasarse los regalos en círculo'],
-  ['El viejo trineo tenía sitio para seis, de dos en dos: [[{A} junto a {B}]], [[{C} junto a {E}]] y [[{F} junto a {G}]]. En la primera curva se mezcló todo el equipaje.', '{A} y {B} tienen que cambiar sus regalos', '{C} y {E} tienen que cambiar sus regalos', '{F} y {G} tienen que cambiar sus regalos'],
+// Seis cuentos completos. Cada parte es [nivel, texto, ...órdenes]:
+//   nivel 1: sale siempre (partida corta, 4 partes); nivel 2: se añade en la normal (8); nivel 3: solo en la larga (12).
+//   Al quitar las partes de nivel 2 o 3, el cuento tiene que seguir entendiéndose.
+// {P} y {Q}: protagonistas, los mismos de principio a fin. {A}{B}, {C}{E} y {F}{G}: parejas que van cambiando en cada parte.
+// {D}: un pase hacia un lado, como «tres pasos a la izquierda»; como mucho uno por cuento, para que no se repitan ni se anulen. Cada otro [[trozo resaltado]] corresponde, por orden, a una de las órdenes que siguen al texto.
+const AB = '{A} y {B} tienen que cambiar sus regalos', CE = '{C} y {E} tienen que cambiar sus regalos', FG = '{F} y {G} tienen que cambiar sus regalos';
+const ab = '{A} y {B} pueden cambiar sus regalos', ce = '{C} y {E} pueden cambiar sus regalos', TODOS = 'Todos pueden cambiar con quien quieran';
+const CENTRO = 'Todos tienen que dejar su bolsa en el centro y coger otra distinta', MITAD = 'Todos pueden cambiar con alguien de la otra mitad de la sala', TRES = 'Todos tienen que hacer grupos de tres o más y pasarse las bolsas en círculo';
+const LADO = 'Todos pueden cambiar con la persona que tienen al lado', DIEZ = 'Todos tienen diez segundos y pueden cambiar con quien quieran', EDADES = 'La persona de más edad y la más joven tienen que cambiar sus regalos';
+const CUENTOS = [
+  { id: 'estrella', title: 'La estrella perdida', parts: [
+    [1, 'Esta es la historia de la noche en que desapareció la estrella del árbol. {P} fue la primera persona en darse cuenta: «¡Que nadie salga de aquí!». Con el susto, [[{A} y {B} se agarraron del brazo]] y [[{C} y {E} chocaron en la puerta]].', AB, CE],
+    [2, '{P} repartió linternas y mandó registrar la casa. [[Media sala buscó en el piso de arriba y la otra media, en el de abajo]]. Solo apareció un calcetín sin pareja.', MITAD],
+    [3, 'En la cocina había migas por el suelo. [[{A} culpó a {B}]], y [[{C}, con la boca llena, señaló a {E}]]. La estrella, desde luego, no estaba en la nevera.', AB, ce],
+    [3, 'El rastro de migas acababa {D}, justo delante de una puerta. Detrás solo estaba {Q}, que llevaba un buen rato buscando el baño.'],
+    [1, 'Entonces {Q} vio un brillo por la ventana: ¡algo dorado cruzaba el jardín! Salieron corriendo sin mirar, así que [[{A} se puso el abrigo de {B}]], [[{C} el de {E}]] y [[{F} el de {G}]].', AB, CE, FG],
+    [2, 'Fuera nevaba tanto que no se veía nada. [[Hicieron grupos de tres para no perderse]] y, aun así, {P} pasó diez minutos hablando con un muñeco de nieve.', TRES],
+    [2, 'En la nieve había unas huellas diminutas. [[{A} apostó con {B} a que eran de duende]], y [[{C} apostó con {E} a que eran de gato]]. Las dos apuestas se pagaron allí mismo.', AB, CE],
+    [3, 'Las huellas daban la vuelta a un viejo cobertizo. Medio grupo las siguió por un lado y medio por el otro, hasta que [[todos se encontraron de frente]]. {Q} se mareó y tuvo que sentarse en un trineo.', 'Todos pueden cambiar con la persona que tienen enfrente'],
+    [1, 'El brillo salía del viejo cobertizo del jardín. {P} abrió la puerta de golpe y apareció un búho enorme, con cara de pocos amigos. Del susto, [[todas las bolsas acabaron en un montón]] y cada cual cogió la que pudo.', CENTRO],
+    [2, 'El búho no decía nada, pero miraba fijamente a unas cuantas personas. [[{A} y {B} confesaron que habían jugado con la escalera del árbol]]. [[{C} y {E} confesaron que lo habían visto todo]]. Pero nadie había tocado la estrella.', AB, ce],
+    [3, '«Pues alguien tiene que saber dónde está», dijo {P}, y preguntó [[a la persona de más edad y a la más joven]]. Las dos contestaron lo mismo: «¿Habéis mirado en el nido?».', EDADES],
+    [1, 'La estrella estaba en el nido del búho, que se la había llevado para dar luz a sus crías. {Q} propuso dejársela para siempre. De vuelta a casa, [[{A} abrazó a {B}]], [[{C} cantó con {E}]] y [[el grupo entero celebró el final de la búsqueda]]. Desde entonces, en lo alto del árbol brilla un búho de papel. Fin.', AB, CE, TODOS],
+  ] },
+  { id: 'tren', title: 'El tren de medianoche', parts: [
+    [1, 'El tren de medianoche salía una sola vez al año, y el grupo lo cogió por los pelos. {P} llevaba los billetes y los repartió sin mirar: [[a {A} le tocó el asiento de {B}]] y [[a {C} el de {E}]]. Sonó un silbido y el tren echó a andar.', AB, CE],
+    [2, '{Q} se puso una gorra de revisor tres tallas más grande y empezó a mandar: «[[Los asientos pares, con los impares]]». Nadie se atrevió a discutir con la gorra.', 'Los números pares pueden cambiar con los impares'],
+    [3, 'En la primera curva, el vagón se inclinó tanto que [[cada cual acabó encima de quien tenía al lado]]. {P} salió de aquello con un sombrero ajeno y dos mandarinas.', LADO],
+    [2, 'A la hora de cenar solo quedaban tres mesas en el vagón restaurante. [[{A} compartió la sopa con {B}]], [[{C} compartió el pan con {E}]] y [[{F} compartió un silencio muy largo con {G}]].', AB, CE, FG],
+    [1, 'De repente, el tren frenó en seco en mitad del bosque: había un reno dormido en la vía. {P} bajó a negociar. Para apartarse, el reno pidió [[una nana cantada por {A} y {B}]] y [[que {C} y {E} le rascaran las orejas]].', AB, CE],
+    [3, 'Mientras el reno se lo pensaba, en el vagón de cola [[{A} y {B} jugaban a las cartas]] y [[{C} y {E} hacían trampas]]. {Q} fingió no verlo, porque iba ganando.', ab, CE],
+    [3, 'Entonces se fue la luz en todo el tren. [[Durante diez segundos nadie supo qué bolsa era la suya]] y, cuando volvió, nadie quiso preguntar.', DIEZ],
+    [1, 'Por fin el reno se apartó, pero la locomotora se había quedado sin carbón. {Q} tuvo una idea: llevar leña del bosque hasta la caldera de mano en mano, siempre {D}. Con las prisas, también viajaron las bolsas.'],
+    [2, 'Ya en marcha, el tren cruzó un puente altísimo. [[{A} le tapó los ojos a {B}]] y [[{C} se escondió detrás de {E}]]. {P} contó los segundos en voz alta y se saltó el siete.', AB, ce],
+    [2, 'Al otro lado del puente, la nieve se llenó de luces. [[Cada cual se asomó a la ventana con quien tenía al lado]] y, por un momento, nadie dijo nada.', LADO],
+    [3, 'En el último asiento, {P} encontró una carta sin abrir. Decía: «[[Que pida un deseo quien haya nacido en invierno]]». Se oyeron unos cuantos susurros por todo el vagón.', 'Los nacidos en invierno pueden cambiar con dos personas'],
+    [1, 'Con la primera luz del día, el tren llegó a la última estación, que era la misma de la que había salido. «Lo bueno era el viaje», dijo {Q}. En el andén, [[{A} se despidió de {B}]], [[{C} de {E}]] y [[{F} de {G}]], como si no fueran a verse al día siguiente. Fin.', AB, CE, FG],
+  ] },
+  { id: 'chocolate', title: 'El mejor chocolate del mundo', parts: [
+    [1, 'En el desván apareció la receta secreta del mejor chocolate del mundo, partida en trozos. {P} decidió prepararlo esa misma noche. [[{A} y {B} juntaron los dos primeros trozos]], y [[{C} y {E}, los dos siguientes]]. Faltaba uno, pero nadie le dio importancia.', AB, CE],
+    [2, 'Primer paso: lavarse las manos. [[{A} le quitó el jabón a {B}]], [[{C} salpicó a {E}]], y {Q} anunció que así no se podía trabajar.', AB, CE],
+    [2, 'Segundo paso: remover con ganas. {P} removió con tanta fuerza que la cuchara salió volando y todas las bolsas se movieron {D}.'],
+    [3, 'Faltaba canela. [[{A} fue a pedírsela a la vecina con {B}]], y volvieron una hora después con la canela, un bizcocho y todas las noticias del barrio.', AB],
+    [1, 'Con la olla ya al fuego, {Q} leyó la línea más extraña de la receta: «Añadir una pizca de amistad». Así que [[{A} perdonó a {B} por lo del verano]], [[{C} le devolvió a {E} un libro de hace años]] y [[{F} le confesó a {G} que su tortilla estaba sosa]]. La olla empezó a brillar.', AB, CE, FG],
+    [3, 'El olor llegó hasta la calle y medio barrio llamó a la puerta. {Q} se puso a organizar la cola: «[[¡De tres en tres, por favor!]]».', TRES],
+    [3, 'En la cola se coló un inspector de cocinas. [[Apuntó en una servilleta a quienes llevaban algo rojo]], porque decía que el rojo da hambre, y se sentó a esperar.', 'Los que llevan algo rojo pueden cambiar con quien quieran'],
+    [2, 'La receta avisaba: «No dejar la olla sola». Por supuesto, la dejaron sola. [[{A} creía que vigilaba {B}]], y [[{C} creía que vigilaba {E}]]. Se oyó un «blop» muy sospechoso.', AB, ce],
+    [1, '¡El chocolate se desbordó! Bajó por el pasillo como un río y arrastró todo lo que encontró. {P} gritó: «¡Salvad las bolsas!», y [[cada cual agarró la primera que pasó flotando]].', CENTRO],
+    [2, 'Hubo que subirse a las sillas hasta que bajó la marea. [[{A} le hizo sitio a {B}]] y [[{C} sujetó a {E}]]. {Q} probó el río con un dedo: estaba buenísimo.', AB, CE],
+    [3, 'En la olla aún quedaba un poco, y solo faltaba el toque final. Lo dieron [[la persona de más edad y la más joven]]: una pizca de sal cada una, a la vez, como si lo hubieran ensayado.', EDADES],
+    [1, 'Del desastre se salvó justo una taza por persona. En el fondo de la suya, {P} encontró el trozo de receta que faltaba: «El secreto es hacerlo en compañía». [[{A} brindó con {B}]], [[{C} brindó con {E}]] y [[todo el mundo quiso repetir, aunque ya no quedaba]]. Fin.', AB, CE, TODOS],
+  ] },
+  { id: 'hotel', title: 'El fantasma del hotel', parts: [
+    [1, 'La niebla cortó la carretera, y el grupo tuvo que pasar la noche en un viejo hotel con más gatos que habitaciones. {P} repartió las llaves a ojo: [[{A} se quedó con la de {B}]] y [[{C} con la de {E}]].', AB, CE],
+    [3, 'El ascensor era tan antiguo que solo subía si [[la gente se colocaba cara a cara]], para repartir el peso. {Q} pidió bajarse, pero ya era tarde.', 'Todos pueden cambiar con la persona que tienen enfrente'],
+    [2, 'En el comedor había un retrato que movía los ojos. [[Miraba sin parar a quienes llevaban gafas]]. {P} se puso unas de sol, para despistar.', 'Los que llevan gafas pueden cambiar con dos personas'],
+    [2, 'A las once se oyeron pasos en el techo. [[{A} se escondió detrás de {B}]], [[{C} detrás de {E}]] y [[{F} detrás de {G}]]. Visto desde fuera, parecía una conga.', AB, CE, FG],
+    [1, 'A medianoche se apagaron las velas y apareció el fantasma del hotel. Llevaba cien años sin recibir un regalo y estaba de muy mal humor. De un soplido, [[mandó todas las bolsas al centro del salón]]. {Q} le dijo que esas no eran maneras.', CENTRO],
+    [3, 'El fantasma, que se llamaba Eusebio, pidió perdón y propuso [[una partida de piedra, papel o tijera]] para hacer las paces. Él siempre perdía, porque se le transparentaba la mano.', 'Todos pueden jugar a piedra, papel o tijera con alguien: quien gana elige bolsa'],
+    [2, 'Para alegrar al fantasma improvisaron una obra de teatro. [[{A} hizo de {B}]] y [[{C} hizo de {E}]], con tanta gracia que el público pidió que se quedaran así.', AB, CE],
+    [3, 'Después hubo baile. [[{A} sacó a bailar a {B}]] y [[{C} sacó a bailar a {E}]]. El fantasma bailó con una escoba que, según él, era su prima.', ab, CE],
+    [1, 'Ya más tranquilo, el fantasma contó su pena: hacía un siglo que alguien le había dejado un regalo en el hotel, y nunca lo había encontrado. {P} organizó la búsqueda por parejas: [[{A} con {B}]], [[{C} con {E}]] y [[{F} con {G}]]. No quedó un cajón sin abrir.', AB, CE, FG],
+    [2, 'La mejor pista la dio un gato: maulló muy serio y caminó {D}. Todo el grupo lo siguió en fila hasta la entrada.'],
+    [3, 'Detrás del mostrador había una puerta diminuta. La abrieron entre [[la persona más alta y la más baja]]: una llegaba al cerrojo y la otra cabía por el hueco. Dentro solo había más gatos.', 'La persona más alta y la más baja tienen que cambiar sus regalos'],
+    [1, 'El regalo estaba debajo del felpudo de la entrada. Era una nota: «Para que nunca pases otra Navidad a solas». Lloró el fantasma, lloró {Q} y lloraron hasta los gatos. Al amanecer se fue la niebla. [[{A} le dio las gracias a {B}]], [[{C} a {E}]], y el grupo prometió volver cada año. Fin.', AB, CE],
+  ] },
+  { id: 'luna', title: 'Un cohete en el garaje', parts: [
+    [1, 'Alguien había construido un cohete en el garaje, y esa noche el grupo decidió probarlo. {P} se sentó a los mandos. Con las prisas, [[{A} se puso el casco de {B}]] y [[{C} las botas de {E}]]. Tres, dos, uno…', AB, CE],
+    [2, 'El despegue aplastó a todo el mundo contra el asiento y lanzó cada bolsa {D}. {Q} preguntó si alguien había cerrado el gas de casa.'],
+    [2, 'Sin gravedad, todo flotaba. [[{A} perseguía un bocadillo y atrapó a {B}]], [[{C} nadaba hacia {E}]] y [[{F} daba volteretas con {G}]].', AB, CE, FG],
+    [3, 'Un meteorito pasó rozando. {P} dio un volantazo tan brusco que [[media nave acabó en el sitio de la otra media]], y pidió disculpas por el altavoz.', MITAD],
+    [1, 'El cohete se posó en la Luna con un golpe suave. Fuera esperaba un comité de selenitas, muy formales, que saludaban [[cambiando algo con quien tenían enfrente]]. {Q} hizo una reverencia y se le cayó el casco.', 'Todos pueden cambiar con la persona que tienen enfrente'],
+    [3, 'Los selenitas querían aprender costumbres de la Tierra. [[{A} y {B} les enseñaron a dar dos besos]], y [[{C} y {E}, a hacer cola]]. Lo de la cola no lo entendieron.', AB, ce],
+    [2, 'Luego hubo un partido de fútbol lunar. [[{A} le metió a {B} un gol]] que todavía no ha bajado, y [[{C} regateó a {E}]] a cámara lenta.', AB, CE],
+    [3, 'En el descanso sirvieron queso de Luna. [[Hubo quien lo pidió dulce, con miel, y quien lo pidió salado, con aceitunas]]. {P} repitió de los dos.', 'Los que prefieren dulce pueden cambiar con los que prefieren salado'],
+    [1, 'A la hora de volver, el cohete no arrancaba: el peso estaba mal repartido. {P} hizo cuentas en un guante y mandó [[que {A} y {B} cambiaran de sitio]], [[que {C} y {E} hicieran lo mismo]] y [[que {F} y {G} dejaran de reírse y cambiaran también]].', AB, CE, FG],
+    [2, 'Los selenitas ayudaron a empujar y cantaron la cuenta atrás. [[En esos diez segundos, todo el mundo se movió como pudo]]. El motor tosió, se lo pensó y arrancó.', DIEZ],
+    [3, 'De camino a casa, la Tierra parecía una bola de Navidad. [[La persona que venía de más lejos]] señaló su calle con el dedo y, más o menos, acertó.', 'La persona que viene de más lejos puede cambiar con dos personas'],
+    [1, 'El cohete cayó en el garaje de siempre, justo a tiempo para el postre. Nadie se creyó la historia, pero {Q} tenía los bolsillos llenos de polvo de Luna. [[{A} le guiñó un ojo a {B}]], [[{C} le guiñó otro a {E}]], y el secreto se quedó en el grupo. Fin.', AB, CE],
+  ] },
+  { id: 'mago', title: 'El mago olvidadizo', parts: [
+    [1, 'Al pueblo llegó un mago famoso por olvidarse de todo. Pidió ayudante, y {P} levantó la mano sin pensarlo. El primer truco salió regular: [[{A} desapareció y en su lugar salió {B}]], y [[{C} apareció en la silla de {E}]].', AB, CE],
+    [2, 'El mago quiso arreglarlo, pero en vez de «abracadabra» dijo «ensaladilla», y todas las bolsas saltaron {D}. {Q} aplaudió por educación.'],
+    [3, 'Sacó un conejo de la chistera. Luego, otro. Luego, catorce. [[{A} y {B} atraparon uno]], [[{C} y {E} atraparon otro]], y los demás se quedaron a vivir en el sofá.', AB, CE],
+    [2, 'Después probó a leer la mente. Dijo [[que {A} quería la bolsa de {B}]] y [[que {C} quería la de {E}]]. Hubo un silencio incómodo, porque había acertado.', AB, CE],
+    [1, 'Entonces pasó lo peor: el mago no recordaba cómo se deshacían los trucos, y había perdido su libro de magia. «Lo encontraremos», dijo {Q}. [[Medio grupo buscó en la plaza y el otro medio, en el molino]].', MITAD],
+    [2, 'En la plaza, la estatua tenía una nota pegada en la nariz: «[[Que los impares ayuden a los pares]]». {P} la guardó por si era una pista. No lo era.', 'Los números impares pueden cambiar con los pares'],
+    [3, 'En el molino, [[{A} y {B} encontraron un libro de cocina]], y [[{C} y {E}, uno de contabilidad]]. Leyeron en voz alta los dos, por si acaso. No pasó nada, pero les entró hambre.', AB, ce],
+    [3, 'En la panadería dijeron que el mago había pasado al amanecer con algo bajo el brazo. [[Quienes habían madrugado]] lo recordaban bien. Los demás solo recordaban el olor a pan.', 'Los que han madrugado hoy pueden cambiar con quien quieran'],
+    [1, '{P} tuvo una corazonada y miró dentro de la chistera. ¡Allí estaba el libro, debajo de un conejo! El mago leyó el contrahechizo de un tirón: [[{A} y {B} volvieron a su sitio]], [[{C} y {E} recuperaron su sombrero]] y [[{F} y {G} cambiaron de opinión]].', AB, CE, FG],
+    [2, 'Quedó un pequeño efecto secundario: [[nadie podía soltarse de quien tenía al lado]]. Se arregló con un poco de aceite y mucha paciencia.', LADO],
+    [3, 'Para dar las gracias, el mago concedió un deseo. Como no recordaba a quién se lo había prometido, [[se lo dio a {A}]] y, por si acaso, [[también a {B}]].', '{A} puede cambiar con quien quiera', '{B} puede cambiar con quien quiera'],
+    [1, 'El mago hizo la maleta, se la dejó olvidada y volvió a por ella tres veces. A la cuarta, desapareció en una nube de purpurina. [[{A} y {B} aún la llevan en el pelo]], [[{C} y {E} también]], y {Q} se quedó con un conejo de recuerdo. Fin.', AB, CE],
+  ] },
 ];
-const names = i => [...new Set(EPISODIOS[i].join(' ').match(/\{[A-CE-G]\}/g) || [])].map(x => x[1]);
-const conNombre = i => EPISODIOS[i].slice(1).some(o => /^\{A\}(,| y)/.test(o)); // la orden nombra a quienes cambian
-const soloPasar = i => EPISODIOS[i].length == 1;
+// Monta un cuento entero para el grupo. avoid: cuentos de años anteriores, del más reciente al más antiguo.
 function makeStory(P, total, avoid) {
-  const order = mix(EPISODIOS.map((_, i) => i)).sort((a, b) => avoid.includes(a) - avoid.includes(b));
-  const fits = order.filter(i => names(i).length <= P.length), few = fits.filter(soloPasar).slice(0, Math.floor(total / 4));
-  // Al menos la mitad son cambios entre personas con nombre; en grupos grandes, de cuatro o seis personas a la vez.
-  const big = P.length >= 10 ? 4 : 2, pairs = fits.filter(i => conNombre(i) && names(i).length >= big).slice(0, Math.ceil(total / 2));
-  const rest = fits.filter(i => !soloPasar(i) && !pairs.includes(i) && names(i).length < 4), idx = [...few, ...pairs, ...rest].slice(0, total);
-  let bag = [];
-  return mix(idx).map(id => {
-    const [t, ...orders] = EPISODIOS[id], who = {}, ops = [];
-const next = () => { const free = p => !Object.values(who).includes(p); let j = bag.findLastIndex(free); if (j < 0) { bag = [...mix(P), ...bag]; j = bag.findLastIndex(free); } return bag.splice(j, 1)[0]; };
-    // Primero quienes cambian, sin repetir hasta que hayan salido todos; los personajes de fondo, al azar entre los demás.
-    const act = names(id).filter(k => orders.some(o => o.includes(`{${k}}`))); act.forEach(k => { who[k] = next(); });
-    names(id).filter(k => !act.includes(k)).forEach(k => { who[k] = mix(P.filter(p => !Object.values(who).includes(p)))[0]; });
-    const put = s => tidy(s.replace(/\{([A-CE-G])\}/g, (_, k) => label(who[k])));
+  const fresh = CUENTOS.filter(c => !avoid.includes(c.id)), last = id => avoid.indexOf(id);
+  const story = fresh.length ? choose(fresh) : [...CUENTOS].sort((a, b) => last(b.id) - last(a.id))[0];
+  const level = total <= 4 ? 1 : total <= 8 ? 2 : 3, [lead, second] = mix(P); let bag = mix(P.filter(p => p != lead && p != second)), before = [];
+  const parts = story.parts.filter(x => x[0] <= level).map(([, t, ...orders]) => {
+    const who = { P: lead, Q: second }, here = ['P', 'Q'].filter(k => t.includes(`{${k}}`)).map(k => who[k]), ops = [], cast = [], now = [];
+    for (const k of 'ABCEFG') if (t.includes(`{${k}}`)) {
+      const mate = { B: 'A', E: 'C', G: 'F' }[k], bad = p => mate && who[mate] == p, key = p => [who[mate].n, p.n].sort().join(), again = p => mate && [...before, ...now].includes(key(p));
+      // Gente nueva mientras la haya. En grupos muy pequeños se repite, pero nunca alguien consigo y, si se puede, sin deshacer el cambio anterior.
+      const tests = [p => !cast.includes(p) && !here.includes(p) && !again(p), p => !bad(p) && !here.includes(p) && !again(p), p => !bad(p) && !again(p), p => !bad(p)];
+      for (const ok of tests) { let j = bag.findIndex(ok); if (j < 0) { bag.push(...mix(P.filter(p => !bag.includes(p)))); j = bag.findIndex(ok); } if (j >= 0) { who[k] = bag.splice(j, 1)[0]; cast.push(who[k]); if (mate) now.push(key(who[k])); break; } }
+    }
+    const put = s => tidy(s.replace(/\{([A-CE-GPQ])\}/g, (_, k) => label(who[k])));
     const text = t.replace(/\{D\}|\[\[/g, m => {
       if (m == '[[') { ops.push({ t: put(orders.shift()), dir: 0 }); return m; }
-      const d = Math.random() < .5 ? 'derecha' : 'izquierda'; ops.push({ t: `Todos tienen que pasar el regalo a la ${d}`, dir: d == 'derecha' ? 1 : -1 }); return `{${d}}`;
+      const a = pase(P.length); ops.push({ t: `Todos tienen que pasar el regalo ${a}`, dir: /derecha/.test(a) ? 1 : -1 }); return `[[${a.replace('sitio', 'paso')}]]`;
     });
-    return { id, text: put(text), ops };
+    before = now; return { text: put(text), ops };
   });
+  return { id: story.id, title: story.title, parts };
 }
-if (typeof module != 'undefined') module.exports = { EPISODIOS, makeStory, names, conNombre };
+if (typeof module != 'undefined') module.exports = { CUENTOS, makeStory };
