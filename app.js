@@ -5,7 +5,8 @@ const COL = ['#d92b3a', '#2f6fde', '#0e7a5b', '#b8428c', '#d0620f', '#6a4bc4', '
 const NAMES = { frases: 'Frases', ruleta: 'Ruleta', cuento: 'El cuento', bingo: 'Bingo', dados: 'Dados', duelos: 'Duelos', cartas: 'Cartas' }, MIN = 3, MAX = 40;
 // Movimientos de cada juego: [corta, normal, larga] según el número de personas.
 const MOVES = { frases: () => [5, 10, 15], ruleta: n => [Math.min(10, n), n, Math.max(n, Math.min(2 * n, 45))], cuento: () => [4, 8, 12], bingo: () => [10, 20, 30], dados: () => [6, 12, 18], duelos: n => [Math.min(6, n), Math.max(6, Math.ceil(n / 2)), Math.max(12, Math.min(n, 30))], cartas: () => [4, 8, 12] };
-const LENS = ['corta', 'normal', 'larga'], moves = g => MOVES[g](S.P.length)[LENS.indexOf(S.len)];
+const on = () => S.P.filter(p => !p.off); // quienes juegan esta vez
+const LENS = ['corta', 'normal', 'larga'], moves = g => MOVES[g](on().length)[LENS.indexOf(S.len)];
 const blank = n => ({ n, name: '', by: 0 });
 let S = { v: 'inicio', P: Array.from({ length: 20 }, (_, i) => blank(i + 1)), len: 'normal', hist: [], g: null };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.P) S = { ...S, ...o }; } catch { }
@@ -27,8 +28,14 @@ const av = n => `<div class="n" style="background:${COL[(n - 1) % COL.length]}">
 const arrow = d => `<svg width="46" height="28" viewBox="0 0 70 42" aria-hidden="true"><path d="${d == 1 ? 'M8 21h52M44 6l16 15-16 15' : d == -1 ? 'M62 21H10M26 6L10 21l16 15' : 'M8 13h50M46 2l14 11-14 11M62 31H12M24 20L10 31l14 11'}" stroke="#d92b3a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const top = (l, r, back) => `<div class="top">${back ? `<button data-a="${back}">‹ ${l}</button>` : `<span>${l}</span>`}<span>${r}</span></div>`;
 const btn = (a, t, c = '', x = '') => `<button class="b ${c}" data-a="${a}" ${x}>${t}</button>`;
-const rows = () => `${S.P.map((p, i) => `<div class="row">${av(p.n)}<input class="nm" id="n${i}" data-f="name" data-i="${i}" maxlength="18" autocomplete="off" placeholder="Nombre" aria-label="Nombre ${p.n}" value="${esc(p.name)}"><input class="age" id="e${i}" data-f="age" data-i="${i}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Edad" aria-label="Edad ${p.n}" value="${ageOf(p.by) || ''}"></div>`).join('')}`;
-const people = () => S.P.map(p => ({ n: p.n, name: p.name.trim(), age: ageOf(p.by) }));
+const rows = () => { let k = 0; return S.P.map((p, i) => `<div class="row${p.off ? ' off' : ''}">${p.off ? '<div class="n" style="background:#8b636b">–</div>' : av(++k)}<input class="nm" id="n${i}" data-f="name" data-i="${i}" maxlength="18" autocomplete="off" placeholder="Nombre" aria-label="Nombre" value="${esc(p.name)}"><input class="age" id="e${i}" data-f="age" data-i="${i}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Edad" aria-label="Edad" value="${ageOf(p.by) || ''}"><button class="sw" id="s${i}" data-a="juega" data-x="${i}" role="switch" aria-checked="${!p.off}" aria-label="${esc(p.name) || 'Esta persona'} juega"></button></div>`).join(''); };
+const people = () => on().map((p, i) => ({ n: i + 1, name: p.name.trim(), age: ageOf(p.by) }));
+// Lista guardada: solo personas con nombre.
+const listed = () => S.P.filter(p => p.name.trim()).map(p => ({ name: p.name.trim(), by: p.by }));
+const same = (a, b) => { const k = L => L.map(p => p.name + '|' + p.by).sort().join('\n'); return k(a) == k(b); };
+const ppl = n => `${n} ${n == 1 ? 'persona' : 'personas'}`;
+const state = () => { const L = listed(), off = S.P.length - on().length; return [!S.saved ? 'La lista aún no está guardada.' : same(L, S.saved) ? `Lista guardada: ${ppl(S.saved.length)}.` : `Hay cambios sin guardar. Guardada: ${ppl(S.saved.length)}.`, off ? `Esta vez no ${off == 1 ? 'juega 1' : `juegan ${off}`}.` : ''].join(' '); };
+const refresh = () => { save(); document.querySelector('.rows').innerHTML = rows(); document.getElementById('num').value = on().length; document.getElementById('state').textContent = state(); };
 const page = (cls, body) => `<div class="s ${cls}">${body}</div>`;
 const back = () => undo.length ? ['Atrás', 'atras'] : ['Salir', 'inicio'];
 const gtop = r => { const [l, a] = back(); return top(l, r, a); };
@@ -43,7 +50,7 @@ const dice = done => { const g = S.g, k = done ? g.rolls[g.i - 1] : g.i > 1 ? g.
 
 const V = {
   inicio: () => page('red home', `${top('Intercambios', '')}<div class="t"><h1>Que nadie sepa qué se lleva a casa</h1><p>Un regalo por persona, reglas al azar y un juego distinto cada año.</p></div><div class="p">${svg(390, 206, gift(-28, 52, 1.55, '#0e5a45', '#ffc531') + gift(255, 32, 1.75, '#ffd0d8', '#8f1424') + gift(118, 72, 1.35, '#ffc531', '#8f1424') + gift(196, 129, .78, '#2f6fde', '#fff') + gift(88, 145, .62, '#fff', '#d92b3a'))}</div><div class="a">${S.g ? btn('seguir', 'Seguir la partida') + btn('nueva', 'Nueva partida', 'o') : btn('nueva', 'Nueva partida')}${S.hist.length ? btn('hist', 'Partidas anteriores', 'o') : ''}</div>`),
-  gente: () => page('w', `${top('Inicio', 'Paso 1 de 2', 'inicio')}<div class="t"><h2>¿Quién juega?</h2><p class="note">Con el número de personas ya podéis jugar. Los nombres y las edades son opcionales y dan más variedad de frases. La edad sube sola cada año.</p></div><div class="p list"><div class="count"><label for="num">Número de personas</label><button data-a="menos" aria-label="Quitar una persona">−</button><input id="num" data-f="num" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Número de personas" value="${S.P.length}"><button data-a="mas" aria-label="Añadir una persona">+</button></div><div class="two">${btn('lista', 'Pegar una lista', 'o')}${btn('sortear', 'Sortear números', 'o')}</div><div class="rows">${rows()}</div></div><div class="a">${err ? `<p class="err" role="alert">${err}</p>` : ''}<div class="seg">${LENS.map(k => `<button data-a="len" data-x="${k}" class="${S.len == k ? 'on' : ''}" aria-pressed="${S.len == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${btn('juegos', 'Elegir juego')}</div>`),
+  gente: () => page('w', `${top('Inicio', 'Paso 1 de 2', 'inicio')}<div class="t"><h2>¿Quién juega?</h2><p class="note">Los nombres y las edades son opcionales. Apaga el interruptor de quien no juegue esta vez.</p></div><div class="p list"><div class="count"><label for="num">Número de personas</label><button data-a="menos" aria-label="Quitar una persona">−</button><input id="num" data-f="num" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Número de personas" value="${on().length}"><button data-a="mas" aria-label="Añadir una persona">+</button></div><div class="two">${btn('guardar', 'Guardar lista', 'o')}${btn('restaurar', 'Restaurar lista', 'o', S.saved ? '' : 'disabled')}</div><p class="note" id="state" role="status">${state()}</p><div class="two three">${btn('lista', 'Pegar lista', 'o')}${btn('sortear', 'Sortear', 'o')}${btn('vaciar', 'Borrar todos', 'o')}</div><div class="rows">${rows()}</div></div><div class="a">${err ? `<p class="err" role="alert">${err}</p>` : ''}<div class="seg">${LENS.map(k => `<button data-a="len" data-x="${k}" class="${S.len == k ? 'on' : ''}" aria-pressed="${S.len == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${btn('juegos', 'Elegir juego')}</div>`),
   lista: () => page('w', `${top('Atrás', '', 'gente')}<div class="t"><h2>Todos de una vez</h2><p class="note">Una persona por línea, con la edad detrás si queréis: «Ana, 34». También sirve para copiar la lista y llevarla a otro móvil.</p></div><div class="p list"><textarea id="lista" class="big" aria-label="Lista de personas" placeholder="Ana, 34&#10;Luis, 41">${esc(S.P.filter(p => p.name).map(p => p.name + (p.by ? `, ${ageOf(p.by)}` : '')).join('\n'))}</textarea>${err ? `<p class="err" role="alert">${err}</p>` : ''}</div><div class="a">${btn('guardalista', 'Usar esta lista')}</div>`),
   juegos: () => page('w', `${top('Atrás', 'Paso 2 de 2', 'gente')}<div class="t"><h2>¿A qué jugamos?</h2></div><div class="p list"><div class="games">${[['frases', 'La frase dice quién cambia', 'frases', '#d92b3a', '#fff', '#ffc531', '#8f1424'], ['ruleta', 'Gira y haz lo que salga', 'turnos', '#2f6fde', '#fff', '#ffc531', '#d92b3a'], ['cuento', 'La historia mueve las bolsas', 'partes', '#ffc531', '#2b0b12', '#d92b3a', '#fff'], ['bingo', 'Si sale tu número, cambias', 'bolas', '#0e5a45', '#fff', '#ffd0d8', '#d92b3a'], ['dados', 'Cada cara es una orden', 'tiradas', '#2b0b12', '#fff', '#d92b3a', '#fff'], ['duelos', 'Quien gana el reto decide', 'duelos', '#ffd0d8', '#2b0b12', '#0e5a45', '#ffc531'], ['cartas', 'Una carta secreta por persona', 'rondas', '#8d2a6b', '#fff', '#ffc531', '#2f6fde']].map(([k, d, u, bg, cc, e, l]) => `<button data-a="jugar" data-x="${k}" style="background:${bg};color:${cc}"><b>${NAMES[k]}</b>${d}<i>${moves(k)} ${u}</i>${svg(100, 100, gift(4, 4, .9, e, l), 'width="76" height="76"')}</button>`).join('')}<button data-a="azar" style="background:#fbe6ea;color:#2b0b12"><b>Al azar</b>Que decida la app${svg(100, 100, gift(4, 4, .9, '#fff', '#d92b3a') + '<circle cx="50" cy="62" r="19" fill="#2b0b12"/><text x="50" y="72" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">?</text>', 'width="76" height="76"')}</button></div></div>`),
   regla: () => { const g = S.g; return page('red', `${gtop(`Frase ${g.i} de ${g.total}`)}<div class="t" style="margin:auto 0"><h1>${esc(g.op.t)}</h1></div><div class="p" style="flex:none">${svg(350, 150, gift(10, 10, 1.35, '#ffc531', '#8f1424') + '<path d="M160 60h46M194 46l16 14-16 14M206 104h-46M174 90l-16 14 16 14" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + gift(224, 30, 1.15, '#ffd0d8', '#8f1424'))}</div><div class="a">${btn('hecho', g.i < g.total ? 'Siguiente frase' : 'Terminar')}<div class="two">${btn('otra', 'Cambiar frase', 'o')}${btn('nums', 'Ver números', 'o')}</div></div>`); },
@@ -89,19 +96,35 @@ function advance() {
 }
 // Cambia el número de personas. Las que sobran se guardan en spare por si se vuelve a subir.
 const setSize = k => {
-  const n = Math.min(MAX, Math.max(MIN, k)); S.spare = S.spare || [];
-  while (S.P.length > n) S.spare.push(S.P.pop());
-  while (S.P.length < n) S.P.push({ ...(S.spare.pop() || blank(0)), n: S.P.length + 1 });
+  const n = Math.min(MAX, Math.max(MIN, k)); let c = on().length; S.spare = S.spare || [];
+  for (; c > n; c--) S.spare.push(S.P.splice(S.P.findLastIndex(p => !p.off), 1)[0]);
+  for (; c < n; c++) S.P.push(S.spare.pop() || blank(0));
 };
-const resize = k => { setSize(S.P.length + k); render(1); };
+const resize = k => { setSize(on().length + k); refresh(); };
 const dup = P => { const k = P.map(p => p.name.trim().toLowerCase()).filter(Boolean); const d = k.find((x, i) => k.indexOf(x) != i); return d ? `Hay dos personas con el nombre «${esc(P.find(p => p.name.trim().toLowerCase() == d).name)}». Añade una inicial para distinguirlas.` : ''; };
 const A = {
   inicio: () => go('inicio'), hist: () => go('hist'), gente: () => go('gente'), lista: () => go('lista'), nums: () => go('nums'),
   nueva: () => { if (S.g && !confirm('Hay una partida a medias. ¿Quieres empezar otra y perderla?')) return; S.g = null; go('gente'); },
   seguir: () => go(S.g.v), mas: () => resize(1), menos: () => resize(-1), len: x => { S.len = x; render(1); },
-  sortear: () => { S.P = mix(S.P).map((p, i) => ({ ...p, n: i + 1 })); render(1); },
-  guardalista: () => { const L = parseList(document.getElementById('lista').value); if (L.length < MIN) { document.querySelector('.p').insertAdjacentHTML('beforeend', `<p class="err" role="alert">Hacen falta al menos ${MIN} personas.</p>`); return; } S.P = L; S.spare = []; go('gente'); },
-  juegos: () => { err = dup(S.P); err ? render(1) : go('juegos'); },
+  juega: x => { const p = S.P[x]; p.off = !p.off; refresh(); document.getElementById('s' + x).focus({ preventScroll: true }); },
+  guardar: () => {
+    const L = listed(); if (!L.length) { document.getElementById('state').textContent = 'Escribe algún nombre antes de guardar.'; return; }
+    const lost = (S.saved || []).filter(p => !L.some(q => q.name.toLowerCase() == p.name.toLowerCase())).length;
+    if (lost && !confirm(`En la lista guardada hay ${ppl(lost)} que ya no ${lost == 1 ? 'está' : 'están'} aquí. ¿Guardar de todas formas?`)) return;
+    S.saved = L; render(1);
+  },
+  restaurar: () => {
+    const extra = listed().filter(p => !S.saved.some(q => q.name.toLowerCase() == p.name.toLowerCase())).length;
+    if (extra && !confirm(`Hay ${ppl(extra)} sin guardar que se ${extra == 1 ? 'perderá' : 'perderán'}. ¿Restaurar la lista guardada?`)) return;
+    S.P = S.saved.map(p => ({ ...p })); while (S.P.length < MIN) S.P.push(blank(0)); S.spare = []; refresh();
+  },
+  vaciar: () => {
+    const L = listed(); if (L.length && !confirm(S.saved && same(L, S.saved) ? '¿Borrar a todos? Podrás recuperarlos con «Restaurar lista».' : '¿Borrar a todos? Hay cambios sin guardar y no se podrán recuperar.')) return;
+    const n = Math.min(MAX, Math.max(MIN, on().length)); S.P = Array.from({ length: n }, () => blank(0)); S.spare = []; refresh();
+  },
+  sortear: () => { S.P = [...mix(on()), ...S.P.filter(p => p.off)]; refresh(); },
+  guardalista: () => { const L = parseList(document.getElementById('lista').value); if (L.length < MIN) { document.querySelector('.p').insertAdjacentHTML('beforeend', `<p class="err" role="alert">Hacen falta al menos ${MIN} personas.</p>`); return; } const off = new Set(S.P.filter(p => p.off).map(p => p.name.trim().toLowerCase())); S.P = L.map(p => ({ ...p, off: off.has(p.name.toLowerCase()) && !!p.name })); S.spare = []; go('gente'); },
+  juegos: () => { err = on().length < MIN ? `Tienen que jugar al menos ${MIN} personas.` : on().length > MAX ? `Pueden jugar ${MAX} personas como máximo.` : dup(on()); err ? render(1) : go('juegos'); },
   jugar: start, azar: () => start(mix(Object.keys(NAMES))[0]),
   atras: () => { if (undo.length) { S.g = JSON.parse(undo.pop()); go(S.g.v); } else go('inicio'); },
   final: () => go('final'), abrir: () => go('abrir'), alreves: () => { S.down = !S.down; render(); },
@@ -125,9 +148,9 @@ const A = {
   borrar: x => { if (confirm('¿Borrar esta partida?')) { S.hist.splice(+x, 1); render(); } },
 };
 $.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.x); });
-$.addEventListener('input', e => { const { f, i } = e.target.dataset; if (!f) return; if (f == 'num') { e.target.value = e.target.value.replace(/\D/g, ''); const k = +e.target.value; if (k >= MIN && k <= MAX) { setSize(k); save(); document.querySelector('.rows').innerHTML = rows(); } return; } if (f == 'age') { e.target.value = e.target.value.replace(/\D/g, ''); S.P[i].by = +e.target.value ? new Date().getFullYear() - e.target.value : 0; } else S.P[i].name = e.target.value; save(); });
+$.addEventListener('input', e => { const { f, i } = e.target.dataset; if (!f) return; if (f == 'num') { e.target.value = e.target.value.replace(/\D/g, ''); const k = +e.target.value; if (k >= MIN && k <= MAX) { setSize(k); refresh(); } return; } if (f == 'age') { e.target.value = e.target.value.replace(/\D/g, ''); S.P[i].by = +e.target.value ? new Date().getFullYear() - e.target.value : 0; } else S.P[i].name = e.target.value; save(); document.getElementById('state').textContent = state(); });
 // Al salir del número: si no vale, se ajusta al más cercano. No se repinta todo para no perder el toque en otro botón.
-$.addEventListener('change', e => { if (e.target.id != 'num') return; if (e.target.value) setSize(+e.target.value); e.target.value = S.P.length; save(); document.querySelector('.rows').innerHTML = rows(); });
+$.addEventListener('change', e => { if (e.target.id != 'num') return; if (e.target.value) setSize(+e.target.value); refresh(); });
 $.addEventListener('focusin', e => { if (e.target.id == 'num') e.target.select(); });
 $.addEventListener('keydown', e => { if (e.target.id == 'num' && e.key == 'Enter') e.target.blur(); });
 if (S.v == 'vercarta' && S.g) { S.g.peek = 0; S.v = S.g.v; } // al recargar, la carta no se queda a la vista
