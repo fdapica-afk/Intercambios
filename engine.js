@@ -101,7 +101,11 @@ const openOrder = (P, down) => [...P].sort((a, b) => !a.age - !b.age || (down ? 
 // Se guarda el año de nacimiento, así que la edad sube sola cada 1 de enero.
 const ageOf = (by, now = new Date()) => by ? now.getFullYear() - by : 0;
 // «Ana, 34» por línea -> personas
+// Una persona por línea: «Ana, 34» (edad) o «Ana, 1992» (año de nacimiento).
 function parseList(txt, now = new Date()) {
-  return txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map((l, i) => { const m = l.match(/^(.*?)[\s,;:]*(\d{1,3})?(?:\s*años)?$/); return { n: i + 1, name: m[1].trim().slice(0, 18), by: m[2] ? now.getFullYear() - +m[2] : 0 }; });
+  const y = now.getFullYear();
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 99).map((l, i) => { const m = l.match(/^(.*?)[\s,;:]*((?:19|20)\d\d|\d{1,3})?(?:\s*años)?$/), n = +m[2] || 0; return { n: i + 1, name: m[1].trim().slice(0, 18), by: !n || n > y ? 0 : n >= 1900 ? n : y - n }; });
 }
-if (typeof module != 'undefined') module.exports = { reparto, pases, esPase, choose, rnd, PHRASES, SMART, ALL, allRound, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, label, tidy, mix, fair };
+// Texto para copiar una lista. Lleva el año de nacimiento, para que las edades sigan bien si se pega otro año. La coma final evita leer como edad un nombre acabado en número.
+const listText = P => P.map(p => p.name.trim() + (p.by ? `, ${p.by}` : /(\d|años)$/.test(p.name.trim()) ? ',' : '')).join('\n');
+if (typeof module != 'undefined') module.exports = { reparto, pases, esPase, choose, rnd, PHRASES, SMART, ALL, allRound, nextPhrase, SPINS, makeWheel, openOrder, ageOf, parseList, listText, label, tidy, mix, fair };

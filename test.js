@@ -42,4 +42,7 @@ for (let k = 3; k <= 40; k++) for (let s = 0; s < 40; s++) {
 for (let t = 4; t <= 45; t++) for (let q = 0; q < 200; q++) { const r = E.reparto(t); assert(r.every((x, i) => x >= 0 && x < t && (!i || x - r[i - 1] > 1)), 'reparto'); assert(t < 5 || (r.length / t >= .11 && r.length / t <= .29), t); }
 const d = y => new Date(y, 11, 24); const [a, b, c] = E.parseList('Ana, 34\nJosé Luis 41 años\n\nMarta', d(2026));
 assert.deepEqual([a.name, b.name, c.name, c.by], ['Ana', 'José Luis', 'Marta', 0]); assert.equal(E.ageOf(a.by, d(2026)), 34); assert.equal(E.ageOf(a.by, d(2027)), 35); assert.equal(E.ageOf(b.by, new Date(2028, 0, 1)), 43);
+{ const L = [{ name: 'Ana', by: 1992 }, { name: 'José Luis', by: 0 }, { name: 'Ana 2', by: 0 }, { name: 'Leo 3', by: 2015 }, { name: '', by: 1950 }], q = E.parseList(E.listText(L), d(2031)); assert.deepEqual(q.map(({ name, by }) => ({ name, by })), L); } // copiar y pegar, aunque sea otro año
+assert.deepEqual(E.parseList('Ana, 2099\nEva, 101', d(2026)).map(p => p.by), [0, 1925]);
+{ const v = require('./version.js'); assert.equal(v.now, v.version, 'falta ejecutar: node version.js'); }
 console.log({ partidas: games, frases: E.PHRASES.length, vistas: seen.size, repetidasDeAñosAnteriores: repeat, pasesPorPartida: +(lados / games).toFixed(1) });
